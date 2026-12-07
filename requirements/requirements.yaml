@@ -1,0 +1,168 @@
+# BMS Engineering Laboratory - gereksinimler
+# Kaynak: "BMS Muhendislik Laboratuvari - Analiz ve Mimari Plani", Bolum 6.
+# Her test bu kimlikleri etiket olarak tasir:
+#   C#        [Trait("Req", "SIM-001")]
+#   TypeScript test adinda "@REQ-SIM-001"
+# release: gereksinimin karsilanacagi surum. tools/trace.py --release vX.Y
+# o surume kadar olan ve verification: test olan her gereksinim icin en az bir test arar.
+# verification: test | ci | manual
+
+requirements:
+  # --- Faz 0: altyapi ---
+  - id: INF-001
+    title: Cozum ve web uygulamasi tek komutla derlenir; CI her degisiklikte derler ve test eder
+    criterion: CI is akisi main ve PR'larda yesil
+    release: v0.0
+    verification: ci
+  - id: INF-002
+    title: Veri sozlesmesi surum bilgisi ve dort calisma kipini (SIM, PIL, MEAS, REPLAY) tanimlar
+    criterion: SchemaInfo.Version anlamsal surum; DataSource dort deger
+    release: v0.0
+    verification: test
+  - id: INF-003
+    title: Sunucu saglik uc noktasi veri sozlesmesi surumunu dondurur
+    criterion: GET /api/health -> {status:"ok", schemaVersion}
+    release: v0.0
+    verification: test
+  - id: INF-004
+    title: Simulasyon cekirdegi web ve donanim kutuphanelerinden bagimsizdir
+    criterion: Bms.Core, Bms.Hardware, Bms.Storage yalnizca Bms.Contracts'a baglidir
+    release: v0.0
+    verification: test
+  - id: INF-005
+    title: Arayuz henuz uygulanmamis bolumleri kullanilabilir gibi gostermez
+    criterion: Faz 0'da hicbir bolum "Kullanilabilir" degil
+    release: v0.0
+    verification: test
+
+  # --- Plan Bolum 6 ---
+  - id: DATA-001
+    title: Her parametre kaynak etiketi tasir
+    criterion: Etiketsiz parametre yuklenmeye calisilirsa hata; arayuz etiketi gosterir
+    release: v0.1
+    verification: test
+  - id: DATA-002
+    title: Varsayilan paket parametreleri ara rapordaki degerlerdir
+    criterion: 35S8P, 24 Ah, 147 V, 72 A, 100 A, 270 uF, k = 0,012248, 13,53 mV/A birebir
+    release: v0.1
+    verification: test
+  - id: DATA-003
+    title: Her telemetri cercevesi source ve schemaVersion tasir; kipler bir kayitta karismaz
+    criterion: Karisik kipli kayit reddedilir
+    release: v0.1
+    verification: test
+  - id: DATA-004
+    title: C# ve TS sozlesmeleri eslesir
+    criterion: Uretilen TS tipleriyle sozlesme testi gecer
+    release: v0.1
+    verification: test
+  - id: SIM-001
+    title: Cekirdek deterministiktir
+    criterion: Ayni senaryo + tohum iki kosuda bayt bayt ayni CSV
+    release: v0.1
+    verification: test
+  - id: SIM-002
+    title: Coulomb SOC dogrudur
+    criterion: 24 A sabit desarjda 1 saatte SOC 1,0 -> 0,0 (+-1e-6)
+    release: v0.1
+    verification: test
+  - id: SIM-003
+    title: Rint ve 1RC modelleri analitik cozumle uyumludur
+    criterion: Akim basamagina 1RC yaniti analitik ifadeyle <= 1e-6 V fark
+    release: v0.1
+    verification: test
+  - id: SIM-004
+    title: Olcum zinciri rapordaki hesaplari uretir
+    criterion: 0 A -> 1,65 V; LSB 60 mA ve 66 mV; +-122 A doyum
+    release: v0.1
+    verification: test
+  - id: SIM-005
+    title: Paket modeli guncel Simscape modeliyle karsilastirilir
+    criterion: Ayni akim profilinde paket gerilimi ve SOC, Simscape ciktisi CSV'siyle tolerans icinde (K1, K2, K4 duzeltildikten sonra)
+    release: v0.2
+    verification: test
+  - id: SIM-006
+    title: Yazilim korumasi hedef esiklerle tetiklenir
+    criterion: OV 4,22 V, UV 2,50 V, sarj OT 45 C, desarj OT 60 C; siniri bir LSB alti/ustu testleri
+    release: v0.2
+    verification: test
+  - id: SIM-007
+    title: Donanimsal ve yazilimsal koruma ayri izlenir
+    criterion: Iki ayri sinyal; yazilim korumasi kapatildiginda sigorta modeli yine calisir
+    release: v0.2
+    verification: test
+  - id: ALG-001
+    title: Her eklenti olgunluk durumu ve denklemlerini bildirir
+    criterion: Planli eklenti calistirilamaz, arayuzde devre disi gorunur
+    release: v0.1
+    verification: test
+  - id: ALG-002
+    title: Algoritmalar ayni senaryoda karsilastirilabilir
+    criterion: Iki kestirici tek kosuda; RMSE, maks. hata, adim suresi tablosu
+    release: v0.3
+    verification: test
+  - id: EMB-001
+    title: Deney sayfasi 8 sabit alani icerir
+    criterion: Icerik dogrulayici eksik alani hata olarak bildirir
+    release: v0.1
+    verification: test
+  - id: EMB-002
+    title: Zamanlama analizi Test01'i yeniden uretir
+    criterion: Test01 tick CSV'sinden 14/46 ms ve 17/32 ms; RM formuluyle 14/45 ve 17/31 ms
+    release: v0.1
+    verification: test
+  - id: EMB-003
+    title: Deney durumu yalniz kullanici tarafindan degisir
+    criterion: Otomatik gecis yok
+    release: v0.1
+    verification: test
+  - id: HW-001
+    title: NUCLEO USB seri portu listelenir ve acilir
+    criterion: Mac'te /dev/cu.usbmodem* gorunur; kopma algilanir
+    release: v0.3
+    verification: test
+  - id: HW-002
+    title: Tanimsiz protokol mevcutmus gibi gosterilmez
+    criterion: Protokol belgesi surumu yoksa PIL/MEAS kipleri kapali
+    release: v0.1
+    verification: test
+  - id: HW-003
+    title: PIL kipinde sanal batarya verisi karta gider, karar geri gelir
+    criterion: Mock NUCLEO ile kapali dongu; zaman asiminda guvenli duruma gecis
+    release: v0.3
+    verification: test
+  - id: HW-004
+    title: Ilk donanim deneyleri dusuk gerilimle sinirlidir
+    criterion: MEAS kipinde yuksek gerilim profili secilemez; guvenlik kontrol listesi onayi
+    release: v0.3
+    verification: test
+  - id: PHY-001
+    title: Topoloji gorunumu 4 x 8S8P + 1 x 3S8P ve olcum noktalarini gosterir
+    criterion: Kesinlesmemis parcalar kesikli cizgi ve "belirsiz" etiketiyle
+    release: v0.2
+    verification: test
+  - id: PHY-002
+    title: Termal deneyde NTC konumlari secilebilir, gercek ve olculen sicaklik farki raporlanir
+    criterion: En sicak dugum ile en sicak NTC farki tablosu
+    release: v0.4
+    verification: test
+  - id: UI-001
+    title: Grafik PNG, ham veri CSV, parametreler JSON olarak disa aktarilir
+    criterion: Uc dosya; CSV yeniden ice aktarilinca ayni grafik
+    release: v0.1
+    verification: test
+  - id: UI-002
+    title: Notlar ve deney kayitlari kalicidir
+    criterion: Uygulama kapatilip acilinca kayitlar yerinde
+    release: v0.1
+    verification: test
+  - id: UI-003
+    title: Canli veri SignalR ile akis eder
+    criterion: 10 s'lik senaryo boyunca cerceve kaybi yok, seq ardisik
+    release: v0.1
+    verification: test
+  - id: UI-004
+    title: Mac'te masaustu ve tarayicidan kullanim
+    criterion: Ayni kabul testleri iki ortamda gecer
+    release: v0.1
+    verification: test

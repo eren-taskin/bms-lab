@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Node / web
+node_modules/
+web/dist/
+
+# Yerel veri (deney kayitlari repoya girmez)
+*.db
+*.db-shm
+*.db-wal
+data/
+
+# macOS
+.DS_Store
+
+# Uretilen
+traceability.md
