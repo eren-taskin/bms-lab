@@ -1,15 +1,126 @@
 :root {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   color-scheme: light dark;
+  --surface: #ffffff;
+  --text: #191919;
+  --text-2: #666666;
+  --rule: #e4e4e4;
+  --series-1: #257de0;
+  background: var(--surface);
+  color: var(--text);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #191919;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --rule: #333333;
+    --series-1: #338ced;
+  }
 }
 main {
-  max-width: 760px;
+  max-width: 800px;
   margin: 48px auto;
   padding: 0 24px;
 }
 .muted {
-  opacity: 0.7;
+  color: var(--text-2);
+}
+.small {
+  font-size: 0.85em;
 }
 .labs {
   line-height: 2;
+}
+.error {
+  color: var(--text);
+  border-left: 3px solid #d03b3b;
+  padding-left: 8px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin: 16px 0;
+}
+.badge {
+  font-size: 0.75em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--rule);
+}
+.badge-sim {
+  color: var(--text);
+}
+.chart {
+  position: relative;
+  margin: 0 0 24px;
+}
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9em;
+}
+.chart-title {
+  font-weight: 600;
+}
+.chart-value {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.chart svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chart .grid line {
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+.chart text {
+  fill: var(--text-2);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.chart .series {
+  fill: none;
+  stroke: var(--series-1);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.chart .hover line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.chart .hover circle {
+  fill: var(--series-1);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.tooltip {
+  position: absolute;
+  top: 24px;
+  right: 8px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.table-view table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.table-view th,
+.table-view td {
+  padding: 2px 10px;
+  text-align: right;
+  border-bottom: 1px solid var(--rule);
 }

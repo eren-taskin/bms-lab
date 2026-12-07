@@ -1,9 +1,24 @@
 using Bms.Contracts;
+using Bms.Core.Simulation;
+using Bms.Server;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.ConfigureHttpJsonOptions(o => ContractJson.Configure(o.SerializerOptions));
+builder.Services.AddSignalR().AddJsonProtocol(o => ContractJson.Configure(o.PayloadSerializerOptions));
+
 var app = builder.Build();
 
 app.MapGet("/api/health", () => new HealthResponse("ok", SchemaInfo.Version));
+
+app.MapGet("/api/scenarios", () => ScenarioLibrary.Presets.Select(p => new ScenarioSummary(
+    p.Id,
+    p.Name,
+    p.Description,
+    p.Scenario.Profile.Duration_s,
+    p.Scenario.Dt_s,
+    p.Scenario.Dt_s * p.Scenario.OutputEvery)));
+
+app.MapHub<SimulationHub>(SimulationHub.Path);
 
 app.Run();
 

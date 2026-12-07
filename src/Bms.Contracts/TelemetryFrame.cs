@@ -4,6 +4,7 @@ namespace Bms.Contracts;
 /// Bir zaman adiminda paketin durumu. Faz 1a'da yalnizca paket buyuklukleri ve grup
 /// gerilimleri vardir; sicaklik, kontaktor ve koruma alanlari sonraki fazlarda eklenir.
 /// </summary>
+[TsExport]
 public sealed record TelemetryFrame(
     string SchemaVersion,
     Guid SessionId,
