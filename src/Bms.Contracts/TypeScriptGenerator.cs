@@ -67,7 +67,7 @@ public static class TypeScriptGenerator
             return TsType(underlying) + " | null";
         }
 
-        if (t == typeof(string) || t == typeof(Guid))
+        if (t == typeof(string) || t == typeof(Guid) || t == typeof(DateTimeOffset))
         {
             return "string";
         }

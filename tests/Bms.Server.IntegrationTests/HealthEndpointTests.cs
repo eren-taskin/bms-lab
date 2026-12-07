@@ -1,11 +1,9 @@
 using System.Net.Http.Json;
 using Bms.Contracts;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Bms.Server.IntegrationTests;
 
-public class HealthEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests(BmsServerFactory factory) : IClassFixture<BmsServerFactory>
 {
     [Fact]
     [Trait("Req", "INF-003")]

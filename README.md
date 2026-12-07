@@ -10,8 +10,10 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 1b.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
-iki egitim senaryosu, SignalR ile canli grafik. OCV egrisi ve R0 egitim
+**Faz 1c.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
+iki egitim senaryosu, SignalR ile canli grafik. Her kosu SQLite deney gunlugune
+yazilir; kosulara not eklenir, grafik PNG, ham veri CSV ve parametreler JSON
+olarak indirilir, CSV geri yuklenip ayni grafik cizilir. OCV egrisi ve R0 egitim
 varsayimidir, P30B olcumu degildir. PIL ve MEAS kipleri yok. Seri haberlesme
 protokolu tanimli degil (`docs/protocol.md`).
 
@@ -41,6 +43,10 @@ dotnet run --project src/Bms.Server
 
 # Arayuz (ayri terminalde; /api istekleri sunucuya yonlenir)
 cd web && npm install && npm run dev
+
+# Deney gunlugu varsayilan olarak kullanicinin uygulama verisi klasorundedir
+# (macOS: ~/Library/Application Support/BmsLab/bms-lab.db). Baska dosya icin:
+#   Storage__DatabasePath=/yol/gunluk.db dotnet run --project src/Bms.Server
 
 # Testler
 dotnet test BmsLab.sln

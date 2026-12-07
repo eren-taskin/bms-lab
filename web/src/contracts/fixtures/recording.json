@@ -1,0 +1,44 @@
+[
+  {
+    "schemaVersion": "0.1.0",
+    "sessionId": "00000000-0000-0000-0000-000000000001",
+    "source": "Sim",
+    "seq": 0,
+    "t_s": 0,
+    "packVoltage_V": 129.5,
+    "packCurrent_A": 0,
+    "packSoc": 0.65,
+    "groupVoltages_V": [
+      3.7,
+      3.7
+    ]
+  },
+  {
+    "schemaVersion": "0.1.0",
+    "sessionId": "00000000-0000-0000-0000-000000000001",
+    "source": "Sim",
+    "seq": 1,
+    "t_s": 0.05,
+    "packVoltage_V": 129.1,
+    "packCurrent_A": 20,
+    "packSoc": 0.649988,
+    "groupVoltages_V": [
+      3.689,
+      3.6891
+    ]
+  },
+  {
+    "schemaVersion": "0.1.0",
+    "sessionId": "00000000-0000-0000-0000-000000000001",
+    "source": "Sim",
+    "seq": 2,
+    "t_s": 0.1,
+    "packVoltage_V": 129.0999,
+    "packCurrent_A": -36.5,
+    "packSoc": 0.30000000000000004,
+    "groupVoltages_V": [
+      3.6889,
+      3.68905
+    ]
+  }
+]

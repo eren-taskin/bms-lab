@@ -9,6 +9,14 @@ export const DataSourceValues = ['Sim', 'Pil', 'Meas', 'Replay'] as const
 export type ParameterProvenance = 'Document' | 'DesignProposal' | 'TrainingAssumption' | 'Measured' | 'Fitted'
 export const ParameterProvenanceValues = ['Document', 'DesignProposal', 'TrainingAssumption', 'Measured', 'Fitted'] as const
 
+export type RunEndReason = 'Completed' | 'Stopped'
+export const RunEndReasonValues = ['Completed', 'Stopped'] as const
+
+export interface NoteRequest {
+  text: string
+}
+export const NoteRequestFields = ['text'] as const
+
 export interface ParameterValue {
   name: string
   value: number
@@ -18,6 +26,28 @@ export interface ParameterValue {
   note: string | null
 }
 export const ParameterValueFields = ['name', 'value', 'unit', 'provenance', 'sourceRef', 'note'] as const
+
+export interface RunNote {
+  id: number
+  runId: string
+  createdAt: string
+  text: string
+}
+export const RunNoteFields = ['id', 'runId', 'createdAt', 'text'] as const
+
+export interface RunRecord {
+  id: string
+  sessionId: string
+  source: DataSource
+  presetId: string
+  scenarioName: string
+  startedAt: string
+  speed: number
+  frameCount: number
+  lastT_s: number
+  endReason: RunEndReason
+}
+export const RunRecordFields = ['id', 'sessionId', 'source', 'presetId', 'scenarioName', 'startedAt', 'speed', 'frameCount', 'lastT_s', 'endReason'] as const
 
 export interface RunRequest {
   presetId: string

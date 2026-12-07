@@ -124,3 +124,43 @@ main {
   text-align: right;
   border-bottom: 1px solid var(--rule);
 }
+.link-button {
+  margin-left: 12px;
+  padding: 0 6px;
+  font-size: 0.85em;
+}
+.runs {
+  margin-top: 40px;
+  border-top: 1px solid var(--rule);
+}
+.run-list {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+}
+.run-list th,
+.run-list td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+.run-list tbody tr {
+  cursor: pointer;
+}
+.run-list tbody tr:hover,
+.run-list tbody tr.selected {
+  background: color-mix(in srgb, var(--series-1) 10%, transparent);
+}
+.run-detail {
+  margin-top: 24px;
+}
+.notes {
+  padding-left: 18px;
+}
+.run-detail textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  margin-bottom: 8px;
+}

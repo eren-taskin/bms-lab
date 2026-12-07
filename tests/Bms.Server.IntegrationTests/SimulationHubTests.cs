@@ -2,29 +2,14 @@ using System.Net.Http.Json;
 using Bms.Contracts;
 using Bms.Core.Simulation;
 using Bms.Server;
-using Microsoft.AspNetCore.Http.Connections;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.SignalR;
 
 namespace Bms.Server.IntegrationTests;
 
-public class SimulationHubTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+public class SimulationHubTests(BmsServerFactory factory) : IClassFixture<BmsServerFactory>
 {
-    private HubConnection Connect()
-    {
-        var server = factory.Server;
-        return new HubConnectionBuilder()
-            .WithUrl(new Uri(server.BaseAddress, SimulationHub.Path.TrimStart('/')), o =>
-            {
-                o.Transports = HttpTransportType.LongPolling;
-                o.HttpMessageHandlerFactory = _ => server.CreateHandler();
-            })
-            .AddJsonProtocol(o => ContractJson.Configure(o.PayloadSerializerOptions))
-            .Build();
-    }
+    private HubConnection Connect() => factory.ConnectHub();
 
     [Fact]
     [Trait("Req", "UI-003")]
