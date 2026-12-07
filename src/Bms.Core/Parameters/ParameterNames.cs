@@ -1,0 +1,22 @@
+namespace Bms.Core.Parameters;
+
+/// <summary>Parametre adlari. Adlar birim sonekini tasir.</summary>
+public static class ParameterNames
+{
+    public const string CellCapacity_Ah = "CellCapacity_Ah";
+    public const string CellNominal_V = "CellNominal_V";
+    public const string CellMax_V = "CellMax_V";
+    public const string CellMin_V = "CellMin_V";
+    public const string SeriesCount = "SeriesCount";
+    public const string ParallelCount = "ParallelCount";
+    public const string ChargeCurrentMax_A = "ChargeCurrentMax_A";
+    public const string FuseRating_A = "FuseRating_A";
+    public const string DcLinkCapacitance_F = "DcLinkCapacitance_F";
+    public const string DividerTop_Ohm = "DividerTop_Ohm";
+    public const string DividerBottom_Ohm = "DividerBottom_Ohm";
+    public const string Shunt_Ohm = "Shunt_Ohm";
+    public const string CurrentAmpGain = "CurrentAmpGain";
+    public const string AdcReference_V = "AdcReference_V";
+    public const string AdcBits = "AdcBits";
+    public const string CellR0_Ohm = "CellR0_Ohm";
+}
