@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { labSections, statusLabel } from './labs'
+import { LiveRunPage } from './live/LiveRunPage'
 
 interface Health {
   status: string
@@ -21,7 +22,7 @@ function App() {
     <main>
       <h1>BMS Engineering Laboratory</h1>
       <p className="muted">
-        Faz 0 iskeleti. Aşağıdaki bölümler henüz geliştirilmedi.
+        Simülasyon (SIM) modu. Donanım bağlantısı ve ölçüm modu henüz yok.
       </p>
       <p>
         Sunucu:{' '}
@@ -42,6 +43,7 @@ function App() {
           </li>
         ))}
       </ul>
+      <LiveRunPage />
     </main>
   )
 }

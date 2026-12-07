@@ -3,6 +3,7 @@ namespace Bms.Contracts;
 /// <summary>
 /// Bir verinin hangi calisma kipinden geldigi. Kipler bir deney kaydinda karistirilmaz.
 /// </summary>
+[TsExport]
 public enum DataSource
 {
     /// <summary>Saf simulasyon: batarya, olcum ve algoritma .NET'te.</summary>

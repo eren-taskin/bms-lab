@@ -4,6 +4,7 @@ namespace Bms.Contracts;
 /// Bir parametrenin nereden geldigi. Uygulama her parametreyi bu etiketle gosterir;
 /// egitim varsayimlari belgeyle kesinlesmis degerlerle karistirilmaz.
 /// </summary>
+[TsExport]
 public enum ParameterProvenance
 {
     /// <summary>Guncel teknik belgeden (ara rapor) alinan deger.</summary>

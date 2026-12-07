@@ -1,0 +1,8 @@
+{
+  "id": "ornek",
+  "name": "\u00D6rnek",
+  "description": "S\u00F6zle\u015Fme testi \u00F6rne\u011Fi",
+  "duration_s": 60,
+  "dt_s": 0.01,
+  "framePeriod_s": 0.05
+}

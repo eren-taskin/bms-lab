@@ -9,6 +9,7 @@ namespace Bms.Contracts;
 /// <param name="Provenance">Degerin nereden geldigi.</param>
 /// <param name="SourceRef">Kaynak yeri (ornek: "Ara rapor, Tablo 1"). Bos olamaz.</param>
 /// <param name="Note">Istege bagli aciklama.</param>
+[TsExport]
 public sealed record ParameterValue(
     string Name,
     double Value,

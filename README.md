@@ -10,8 +10,10 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 0 - iskelet.** Henuz hicbir laboratuvar bolumu, model veya algoritma
-uygulanmadi. Seri haberlesme protokolu tanimli degil (`docs/protocol.md`).
+**Faz 1b.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
+iki egitim senaryosu, SignalR ile canli grafik. OCV egrisi ve R0 egitim
+varsayimidir, P30B olcumu degildir. PIL ve MEAS kipleri yok. Seri haberlesme
+protokolu tanimli degil (`docs/protocol.md`).
 
 ## Yapi
 
@@ -43,6 +45,9 @@ cd web && npm install && npm run dev
 # Testler
 dotnet test BmsLab.sln
 cd web && npm test
+
+# C# veri sozlesmesi degisince TypeScript tiplerini yeniden uret
+dotnet run --project tools/Bms.ContractGen
 
 # Izlenebilirlik matrisi
 python3 tools/trace.py --release "$(cat requirements/current-release)"

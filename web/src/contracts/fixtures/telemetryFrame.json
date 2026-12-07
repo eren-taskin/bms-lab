@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "0.1.0",
+  "sessionId": "00000000-0000-0000-0000-000000000001",
+  "source": "Sim",
+  "seq": 7,
+  "t_s": 0.35,
+  "packVoltage_V": 129.5,
+  "packCurrent_A": 20,
+  "packSoc": 0.65,
+  "groupVoltages_V": [
+    3.7,
+    3.7
+  ]
+}
