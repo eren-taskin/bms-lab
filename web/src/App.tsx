@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { labSections, statusLabel } from './labs'
 import { LiveRunPage } from './live/LiveRunPage'
+import { RunsPanel } from './runs/RunsPanel'
 
 interface Health {
   status: string
@@ -10,6 +11,7 @@ interface Health {
 function App() {
   const [health, setHealth] = useState<Health | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [runsVersion, setRunsVersion] = useState(0)
 
   useEffect(() => {
     fetch('/api/health')
@@ -43,7 +45,8 @@ function App() {
           </li>
         ))}
       </ul>
-      <LiveRunPage />
+      <LiveRunPage onRunEnded={() => setRunsVersion((v) => v + 1)} />
+      <RunsPanel refreshKey={runsVersion} />
     </main>
   )
 }

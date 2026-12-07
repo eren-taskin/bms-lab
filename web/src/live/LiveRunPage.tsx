@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ScenarioSummary } from '../contracts/generated'
-import { LineChart } from '../charts/LineChart'
-import { appendFrame, emptyBuffer, series, type FrameBuffer } from './frameBuffer'
+import { RunCharts } from '../charts/RunCharts'
+import { appendFrame, emptyBuffer, type FrameBuffer } from './frameBuffer'
 import { fetchScenarios, startRun } from './simulationClient'
 
 type RunState = 'idle' | 'running' | 'done' | 'error'
@@ -9,7 +9,12 @@ type RunState = 'idle' | 'running' | 'done' | 'error'
 const SPEEDS = [1, 5, 20]
 
 /** Saf simulasyon (SIM) kipinde canli kosu: paket gerilimi, akimi ve SOC. */
-export function LiveRunPage() {
+interface Props {
+  /** Kosu bitince ya da durdurulunca cagrilir; sunucu kosuyu gunluge yazmistir. */
+  onRunEnded?: () => void
+}
+
+export function LiveRunPage({ onRunEnded }: Props) {
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>([])
   const [presetId, setPresetId] = useState('')
   const [speed, setSpeed] = useState(5)
@@ -42,7 +47,10 @@ export function LiveRunPage() {
         { presetId, speed },
         {
           onFrame: (f) => setBuffer((b) => appendFrame(b, f)),
-          onComplete: () => setState('done'),
+          onComplete: () => {
+            setState('done')
+            onRunEnded?.()
+          },
           onError: (m) => {
             setState('error')
             setMessage(m)
@@ -59,6 +67,8 @@ export function LiveRunPage() {
     await stopRef.current?.()
     stopRef.current = null
     setState('idle')
+    // Sunucu durdurulan kosuyu baglanti kapaninca yazar; listeyi biraz sonra yenile.
+    setTimeout(() => onRunEnded?.(), 300)
   }
 
   const xMax = selected?.duration_s ?? 1
@@ -110,35 +120,7 @@ export function LiveRunPage() {
         Model: 35 seri grup, Rint + Coulomb SOC. OCV eğrisi ve R0 eğitim varsayımıdır, P30B ölçümü değildir.
       </p>
 
-      <LineChart title="Paket gerilimi" unit="V" points={series(frames, (f) => f.packVoltage_V)} xMax={xMax} digits={2} />
-      <LineChart title="Paket akımı (+ deşarj)" unit="A" points={series(frames, (f) => f.packCurrent_A)} xMax={xMax} digits={1} />
-      <LineChart title="Paket SOC" unit="%" points={series(frames, (f) => f.packSoc * 100)} xMax={xMax} digits={3} />
-
-      <details className="table-view">
-        <summary>Tablo görünümü (son 20 çerçeve)</summary>
-        <table>
-          <thead>
-            <tr>
-              <th>seq</th>
-              <th>t (s)</th>
-              <th>V (V)</th>
-              <th>I (A)</th>
-              <th>SOC (%)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {frames.slice(-20).map((f) => (
-              <tr key={f.seq}>
-                <td>{f.seq}</td>
-                <td>{f.t_s.toFixed(2)}</td>
-                <td>{f.packVoltage_V.toFixed(3)}</td>
-                <td>{f.packCurrent_A.toFixed(1)}</td>
-                <td>{(f.packSoc * 100).toFixed(4)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+      <RunCharts frames={frames} xMax={xMax} />
     </section>
   )
 }

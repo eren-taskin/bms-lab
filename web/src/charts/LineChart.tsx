@@ -1,4 +1,5 @@
-import { useMemo, useState, type PointerEvent } from 'react'
+import { useMemo, useRef, useState, type PointerEvent } from 'react'
+import { downloadBlob, pngFileName, svgToPng } from './exportPng'
 import type { Point } from '../live/frameBuffer'
 
 interface Props {
@@ -9,6 +10,8 @@ interface Props {
   digits?: number
   /** Sabit y araligi; verilmezse veriden hesaplanir. */
   yDomain?: [number, number]
+  /** Verilirse basligin yaninda PNG indirme dugmesi cikar; dosya adinin on eki. */
+  exportName?: string
 }
 
 const W = 720
@@ -27,8 +30,9 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
 }
 
 /** Tek seri, tek eksen zaman grafigi; ustune gelince ince cizgi ve deger kutusu. */
-export function LineChart({ title, unit, points, xMax, digits = 2, yDomain }: Props) {
+export function LineChart({ title, unit, points, xMax, digits = 2, yDomain, exportName }: Props) {
   const [hover, setHover] = useState<number | null>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
 
   const [y0, y1] = useMemo<[number, number]>(() => {
     if (yDomain) return yDomain
@@ -68,9 +72,20 @@ export function LineChart({ title, unit, points, xMax, digits = 2, yDomain }: Pr
         <span className="chart-title">{title}</span>
         <span className="chart-value">
           {last ? `${last.v.toFixed(digits)} ${unit}` : '—'}
+          {exportName && points.length > 0 && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => {
+                if (svgRef.current) void svgToPng(svgRef.current, title).then((b) => downloadBlob(b, pngFileName(exportName, title)))
+              }}
+            >
+              PNG
+            </button>
+          )}
         </span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, ${unit}`}>
+      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}, ${unit}`}>
         <g className="grid">
           {yTicks.map((v) => (
             <g key={v}>

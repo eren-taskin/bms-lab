@@ -1,0 +1,12 @@
+{
+  "id": "00000000-0000-0000-0000-0000000000a1",
+  "sessionId": "00000000-0000-0000-0000-000000000001",
+  "source": "Sim",
+  "presetId": "ornek",
+  "scenarioName": "\u00D6rnek",
+  "startedAt": "2026-12-07T12:00:00+00:00",
+  "speed": 5,
+  "frameCount": 3,
+  "lastT_s": 0.1,
+  "endReason": "Completed"
+}

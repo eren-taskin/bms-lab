@@ -38,6 +38,10 @@ public sealed class OcvCurve
 
     public ParameterProvenance Provenance { get; }
 
+    public IReadOnlyList<double> Soc => soc;
+
+    public IReadOnlyList<double> Voltage_V => voltage;
+
     public string SourceRef { get; }
 
     public double Evaluate(double stateOfCharge)
