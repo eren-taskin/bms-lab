@@ -1,10 +1,16 @@
 // Bu dosya Bms.Contracts'tan uretilir; elle degistirme.
 // Yeniden uretmek icin: dotnet run --project tools/Bms.ContractGen
 
-export const SCHEMA_VERSION = '0.2.0'
+export const SCHEMA_VERSION = '0.3.0'
 
-export type DataSource = 'Sim' | 'Pil' | 'Meas' | 'Replay'
-export const DataSourceValues = ['Sim', 'Pil', 'Meas', 'Replay'] as const
+export type ControllerKind = 'Reference' | 'Firmware'
+export const ControllerKindValues = ['Reference', 'Firmware'] as const
+
+export type DataSource = 'Sim' | 'Pil' | 'Sil' | 'Meas' | 'Replay'
+export const DataSourceValues = ['Sim', 'Pil', 'Sil', 'Meas', 'Replay'] as const
+
+export type FirmwareState = 'Init' | 'Ready' | 'Fault'
+export const FirmwareStateValues = ['Init', 'Ready', 'Fault'] as const
 
 export type ParameterProvenance = 'Document' | 'DesignProposal' | 'TrainingAssumption' | 'Measured' | 'Fitted'
 export const ParameterProvenanceValues = ['Document', 'DesignProposal', 'TrainingAssumption', 'Measured', 'Fitted'] as const
@@ -25,6 +31,75 @@ export interface BmsSettings {
   protectionEnabled: boolean
 }
 export const BmsSettingsFields = ['dividerBottom_Ohm', 'cellOvTrip_V', 'cellUvTrip_V', 'chargeOcTrip_A', 'measurementPeriod_s', 'protectionPeriod_s', 'protectionEnabled'] as const
+
+export interface BuildDiagnostic {
+  file: string
+  line: number
+  column: number
+  severity: string
+  message: string
+}
+export const BuildDiagnosticFields = ['file', 'line', 'column', 'severity', 'message'] as const
+
+export interface FirmwareBuildResult {
+  ok: boolean
+  compiler: string
+  diagnostics: BuildDiagnostic[]
+  output: string
+}
+export const FirmwareBuildResultFields = ['ok', 'compiler', 'diagnostics', 'output'] as const
+
+export interface FirmwareFile {
+  path: string
+  readOnly: boolean
+  role: string
+}
+export const FirmwareFileFields = ['path', 'readOnly', 'role'] as const
+
+export interface FirmwareFileContent {
+  path: string
+  text: string
+}
+export const FirmwareFileContentFields = ['path', 'text'] as const
+
+export interface FirmwareRunLog {
+  console: string[]
+  tasks: FirmwareTask[]
+  error: string | null
+}
+export const FirmwareRunLogFields = ['console', 'tasks', 'error'] as const
+
+export interface FirmwareTask {
+  name: string
+  period_ms: number
+  priority: number
+}
+export const FirmwareTaskFields = ['name', 'period_ms', 'priority'] as const
+
+export interface FirmwareValues {
+  state: FirmwareState
+  blockSeq: number
+  currentMin_A: number
+  currentMax_A: number
+  currentRippleRms_A: number
+  soc: number
+}
+export const FirmwareValuesFields = ['state', 'blockSeq', 'currentMin_A', 'currentMax_A', 'currentRippleRms_A', 'soc'] as const
+
+export interface Lesson {
+  id: string
+  title: string
+  files: string[]
+  markdown: string
+}
+export const LessonFields = ['id', 'title', 'files', 'markdown'] as const
+
+export interface LessonSummary {
+  id: string
+  title: string
+  files: string[]
+}
+export const LessonSummaryFields = ['id', 'title', 'files'] as const
 
 export interface MeasuredValues {
   sampledAt_s: number
@@ -104,8 +179,10 @@ export interface RunRequest {
   presetId: string
   speed: number
   settings: BmsSettings | null
+  controller: ControllerKind
+  sil: SilOptions | null
 }
-export const RunRequestFields = ['presetId', 'speed', 'settings'] as const
+export const RunRequestFields = ['presetId', 'speed', 'settings', 'controller', 'sil'] as const
 
 export interface ScenarioSummary {
   id: string
@@ -116,6 +193,15 @@ export interface ScenarioSummary {
   framePeriod_s: number
 }
 export const ScenarioSummaryFields = ['id', 'name', 'description', 'duration_s', 'dt_s', 'framePeriod_s'] as const
+
+export interface SilOptions {
+  rippleAmp_A: number
+  rippleHz: number
+  vdda_V: number
+  noiseLsb: number
+  seed: number
+}
+export const SilOptionsFields = ['rippleAmp_A', 'rippleHz', 'vdda_V', 'noiseLsb', 'seed'] as const
 
 export interface TelemetryFrame {
   schemaVersion: string
@@ -129,8 +215,9 @@ export interface TelemetryFrame {
   groupVoltages_V: number[]
   measured: MeasuredValues | null
   protection: ProtectionStatus | null
+  firmware: FirmwareValues | null
 }
-export const TelemetryFrameFields = ['schemaVersion', 'sessionId', 'source', 'seq', 't_s', 'packVoltage_V', 'packCurrent_A', 'packSoc', 'groupVoltages_V', 'measured', 'protection'] as const
+export const TelemetryFrameFields = ['schemaVersion', 'sessionId', 'source', 'seq', 't_s', 'packVoltage_V', 'packCurrent_A', 'packSoc', 'groupVoltages_V', 'measured', 'protection', 'firmware'] as const
 
 export interface VoltagePoint {
   label: string

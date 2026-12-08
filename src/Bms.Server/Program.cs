@@ -1,6 +1,7 @@
 using Bms.Contracts;
 using Bms.Core.Simulation;
 using Bms.Server;
+using Bms.Sil;
 using Bms.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,12 @@ builder.Services.ConfigureHttpJsonOptions(o => ContractJson.Configure(o.Serializ
 builder.Services.AddSignalR().AddJsonProtocol(o => ContractJson.Configure(o.PayloadSerializerOptions));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new RunJournal(StoragePaths.Resolve(sp.GetRequiredService<IConfiguration>())));
+builder.Services.AddSingleton(sp => new FirmwareWorkspace(
+    RepoPaths.Firmware(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IHostEnvironment>())));
+builder.Services.AddSingleton<FirmwareBuilder>();
+builder.Services.AddSingleton<FirmwareRunLogStore>();
+builder.Services.AddSingleton(sp => new LessonLibrary(
+    RepoPaths.Content(sp.GetRequiredService<IConfiguration>(), sp.GetRequiredService<IHostEnvironment>())));
 
 var app = builder.Build();
 
@@ -36,6 +43,7 @@ app.MapPost("/api/bms/measurement-chain", (BmsSettings settings) =>
 });
 
 app.MapRunEndpoints();
+app.MapFirmwareEndpoints();
 app.MapHub<SimulationHub>(SimulationHub.Path);
 
 app.Run();

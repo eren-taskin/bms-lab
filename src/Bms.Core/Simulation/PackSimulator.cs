@@ -1,5 +1,6 @@
 using System.Globalization;
 using Bms.Contracts;
+using Bms.Core.Control;
 using Bms.Core.Estimation;
 using Bms.Core.Models;
 using Bms.Core.Parameters;
@@ -8,36 +9,36 @@ using Bms.Core.Protection;
 namespace Bms.Core.Simulation;
 
 /// <summary>
-/// Sabit adimli, deterministik paket simulatoru (SIM kipi). Her adimda: seri gruplarin
-/// Rint gerilimi; olcum periyodunda master kart olcum zinciri ornegi; koruma periyodunda
-/// yazilim korumasi. Koruma tetiklenince kontaktor acilir ve paket akimi sifirlanir.
-/// Hucre/grup gerilimi olcum zinciri raporda secilmedigi icin koruma grup gerilimini ideal okur;
-/// akim korumasi olculen (ADC'den geri hesaplanan) akimi kullanir.
+/// Sabit adimli, deterministik paket simulatoru. Her adimda: seri gruplarin Rint gerilimi,
+/// kontrolcunun karari (C# referans ya da kullanicinin firmware'i), kontaktor durumuna gore akim.
+/// Esigin gercekte asildigi an kontrolcuden bagimsiz izlenir; algilama gecikmesi buradan cikar.
 /// </summary>
 public sealed class PackSimulator(PackDefinition pack, OcvCurve ocv)
 {
+    /// <summary>C# referans kontrolcuyle (SIM) kosar.</summary>
     public TelemetryRecording Run(Scenario scenario, BmsSettings? settings = null)
     {
-        if (scenario.Dt_s <= 0 || scenario.OutputEvery < 1)
-        {
-            throw new ArgumentException("Adim pozitif ve OutputEvery >= 1 olmali.", nameof(scenario));
-        }
-
+        Validate(scenario);
         var config = BmsConfiguration.Create(pack, settings);
-        var measureEvery = BmsConfiguration.StepsPer(config.Settings.MeasurementPeriod_s, scenario.Dt_s, "Olcum periyodu");
-        var protectEvery = BmsConfiguration.StepsPer(config.Settings.ProtectionPeriod_s, scenario.Dt_s, "Koruma periyodu");
+        using var controller = new ReferenceController(config, scenario.Dt_s);
+        return Run(scenario, config, controller, string.Empty);
+    }
 
+    /// <summary>Verilen kontrolcuyle kosar. sessionSalt oturum kimligini ayirt eder (ayar, firmware ozeti).</summary>
+    public TelemetryRecording Run(Scenario scenario, BmsConfiguration config, IBmsController controller, string sessionSalt)
+    {
+        Validate(scenario);
         var model = new RintGroupModel(ocv, config.Pack.Parameters.Value(ParameterNames.CellR0_Ohm), config.Pack.Parallel);
         var groups = Enumerable.Range(0, config.Pack.Series)
             .Select(_ => new CoulombCounter(config.Pack.GroupCapacity_Ah, scenario.InitialSoc))
             .ToArray();
-        var protection = new SoftwareProtection(config.Limits, config.Settings.ProtectionEnabled);
 
-        var sessionId = DeterministicSessionId(scenario, config.Settings);
-        var recording = new TelemetryRecording(sessionId, DataSource.Sim);
+        var sessionId = DeterministicSessionId(scenario, config.Settings, controller.Source, sessionSalt);
+        var recording = new TelemetryRecording(sessionId, controller.Source);
         var steps = (long)Math.Round(scenario.Profile.Duration_s / scenario.Dt_s);
         var voltages = new double[groups.Length];
-        MeasuredValues? measured = null;
+        var contactor = controller.InitialContactorClosed;
+        var lastCurrent = 0.0;
         double? conditionAt = null;
         long seq = 0;
 
@@ -46,7 +47,7 @@ public sealed class PackSimulator(PackDefinition pack, OcvCurve ocv)
             // t = k*dt carpimla hesaplanir; toplama ile biriken yuvarlama hatasi olusmaz.
             var t = k * scenario.Dt_s;
             var demanded = k < steps ? scenario.Profile.At(t) : 0.0;
-            var current = protection.ContactorClosed ? demanded : 0.0;
+            var current = contactor ? demanded : 0.0;
             Voltages(groups, model, current, voltages);
 
             if (conditionAt is null && SoftwareProtection.Check(config.Limits, voltages.Max(), voltages.Min(), current) != ProtectionFault.None)
@@ -54,36 +55,30 @@ public sealed class PackSimulator(PackDefinition pack, OcvCurve ocv)
                 conditionAt = t;
             }
 
-            if (k % measureEvery == 0)
+            var decision = controller.Step(new ControllerObservation(t, scenario.Dt_s, lastCurrent, current, voltages.Sum(), [.. voltages]));
+            if (decision.ContactorClosed != contactor)
             {
-                measured = config.Chain.Sample(t, voltages.Sum(), current);
-            }
-
-            if (k % protectEvery == 0 && measured is not null && protection.ContactorClosed)
-            {
-                protection.Evaluate(t, voltages.Max(), voltages.Min(), measured.PackCurrent_A);
-                if (!protection.ContactorClosed)
-                {
-                    current = 0.0;
-                    Voltages(groups, model, current, voltages);
-                }
+                contactor = decision.ContactorClosed;
+                current = contactor ? demanded : 0.0;
+                Voltages(groups, model, current, voltages);
             }
 
             if (k % scenario.OutputEvery == 0 || k == steps)
             {
-                var status = new ProtectionStatus(protection.Enabled, protection.ContactorClosed, protection.Fault, conditionAt, protection.TripAt_s);
+                var status = new ProtectionStatus(decision.ProtectionEnabled, contactor, decision.Fault, conditionAt, decision.TripAt_s);
                 recording.Append(new TelemetryFrame(
                     SchemaInfo.Version,
                     sessionId,
-                    DataSource.Sim,
+                    controller.Source,
                     seq++,
                     t,
                     voltages.Sum(),
                     current,
                     groups.Average(g => g.Soc),
                     [.. voltages],
-                    measured,
-                    status));
+                    decision.Measured,
+                    status,
+                    decision.Firmware));
             }
 
             if (k < steps)
@@ -93,9 +88,19 @@ public sealed class PackSimulator(PackDefinition pack, OcvCurve ocv)
                     g.Step(current, scenario.Dt_s);
                 }
             }
+
+            lastCurrent = current;
         }
 
         return recording;
+    }
+
+    private static void Validate(Scenario scenario)
+    {
+        if (scenario.Dt_s <= 0 || scenario.OutputEvery < 1)
+        {
+            throw new ArgumentException("Adim pozitif ve OutputEvery >= 1 olmali.", nameof(scenario));
+        }
     }
 
     private static void Voltages(CoulombCounter[] groups, RintGroupModel model, double current, double[] into)
@@ -106,11 +111,11 @@ public sealed class PackSimulator(PackDefinition pack, OcvCurve ocv)
         }
     }
 
-    private static Guid DeterministicSessionId(Scenario s, BmsSettings b)
+    private static Guid DeterministicSessionId(Scenario s, BmsSettings b, DataSource source, string salt)
     {
         var key = string.Create(
             CultureInfo.InvariantCulture,
-            $"{s.Name}|{s.Dt_s:R}|{s.InitialSoc:R}|{s.Seed}|{s.Profile.Duration_s:R}|{b}");
+            $"{s.Name}|{s.Dt_s:R}|{s.InitialSoc:R}|{s.Seed}|{s.Profile.Duration_s:R}|{b}|{source}|{salt}");
         var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(key));
         return new Guid(bytes.AsSpan(0, 16));
     }

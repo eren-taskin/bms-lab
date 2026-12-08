@@ -34,7 +34,7 @@ public class TypeScriptContractTests
     {
         var ts = TypeScriptGenerator.Generate();
 
-        Assert.Contains("export type DataSource = 'Sim' | 'Pil' | 'Meas' | 'Replay'", ts);
+        Assert.Contains("export type DataSource = 'Sim' | 'Pil' | 'Sil' | 'Meas' | 'Replay'", ts);
         Assert.Contains("  packVoltage_V: number\n", ts);
         Assert.Contains("  source: DataSource\n", ts);
         Assert.Contains($"export const SCHEMA_VERSION = '{SchemaInfo.Version}'", ts);

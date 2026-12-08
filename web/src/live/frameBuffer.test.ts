@@ -15,6 +15,7 @@ const frame = (seq: number, sessionId = 's1'): TelemetryFrame => ({
   groupVoltages_V: [3.7],
   measured: null,
   protection: null,
+  firmware: null,
 })
 
 describe('appendFrame @REQ-UI-003', () => {

@@ -4,6 +4,7 @@
     <ProjectReference Include="..\Bms.Core\Bms.Core.csproj" />
     <ProjectReference Include="..\Bms.Hardware\Bms.Hardware.csproj" />
     <ProjectReference Include="..\Bms.Storage\Bms.Storage.csproj" />
+    <ProjectReference Include="..\Bms.Sil\Bms.Sil.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

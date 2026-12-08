@@ -19,17 +19,28 @@ public static class TelemetryCsv
         "protection_enabled", "contactor_closed", "fault", "condition_t_s", "trip_t_s",
     ];
 
+    private static readonly string[] FirmwareColumns =
+    [
+        "fw_state", "fw_block_seq", "fw_i_min_A", "fw_i_max_A", "fw_i_ripple_rms_A", "fw_soc",
+    ];
+
     public static string Write(TelemetryRecording recording)
     {
         var sb = new StringBuilder();
         var first = recording.Frames.Count > 0 ? recording.Frames[0] : null;
         var groupCount = first?.GroupVoltages_V.Count ?? 0;
-        var extended = recording.Frames.Any(f => f.Measured is not null || f.Protection is not null);
+        var firmware = recording.Frames.Any(f => f.Firmware is not null);
+        var extended = firmware || recording.Frames.Any(f => f.Measured is not null || f.Protection is not null);
 
         sb.Append(string.Join(',', Fixed));
         if (extended)
         {
             sb.Append(',').Append(string.Join(',', Extended));
+        }
+
+        if (firmware)
+        {
+            sb.Append(',').Append(string.Join(',', FirmwareColumns));
         }
 
         for (var i = 1; i <= groupCount; i++)
@@ -51,6 +62,14 @@ public static class TelemetryCsv
                 sb.Append(',').Append(p is null ? ",,,," : string.Create(
                     CultureInfo.InvariantCulture,
                     $"{Bit(p.Enabled)},{Bit(p.ContactorClosed)},{p.Fault},{p.ConditionAt_s:R},{p.TripAt_s:R}"));
+            }
+
+            if (firmware)
+            {
+                var w = f.Firmware;
+                sb.Append(',').Append(w is null ? ",,,,," : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{w.State},{w.BlockSeq},{w.CurrentMin_A:R},{w.CurrentMax_A:R},{w.CurrentRippleRms_A:R},{w.Soc:R}"));
             }
 
             foreach (var v in f.GroupVoltages_V)
@@ -79,7 +98,10 @@ public static class TelemetryCsv
 
         var extended = header.Length >= Fixed.Length + Extended.Length &&
             header.AsSpan(Fixed.Length, Extended.Length).SequenceEqual(Extended);
-        var groupStart = Fixed.Length + (extended ? Extended.Length : 0);
+        var fwStart = Fixed.Length + Extended.Length;
+        var hasFirmware = extended && header.Length >= fwStart + FirmwareColumns.Length &&
+            header.AsSpan(fwStart, FirmwareColumns.Length).SequenceEqual(FirmwareColumns);
+        var groupStart = Fixed.Length + (extended ? Extended.Length : 0) + (hasFirmware ? FirmwareColumns.Length : 0);
         var groupCount = header.Length - groupStart;
 
         TelemetryRecording? recording = null;
@@ -133,6 +155,23 @@ public static class TelemetryCsv
                 }
             }
 
+            FirmwareValues? fwValues = null;
+            if (hasFirmware && c[fwStart] != string.Empty)
+            {
+                if (!Enum.TryParse<FirmwareState>(c[fwStart], ignoreCase: false, out var state) || !Enum.IsDefined(state))
+                {
+                    throw new FormatException($"Satir {line}: bilinmeyen firmware durumu '{c[fwStart]}'.");
+                }
+
+                fwValues = new FirmwareValues(
+                    state,
+                    long.Parse(c[fwStart + 1], NumberStyles.Integer, CultureInfo.InvariantCulture),
+                    Number(c[fwStart + 2], line),
+                    Number(c[fwStart + 3], line),
+                    Number(c[fwStart + 4], line),
+                    Number(c[fwStart + 5], line));
+            }
+
             recording ??= new TelemetryRecording(sessionId, source);
             try
             {
@@ -147,7 +186,8 @@ public static class TelemetryCsv
                     Number(c[5], line),
                     groups,
                     measured,
-                    protection));
+                    protection,
+                    fwValues));
             }
             catch (InvalidOperationException ex)
             {

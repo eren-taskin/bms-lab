@@ -67,6 +67,7 @@ public class TelemetryCsvCompatibilityTests
 
         Assert.Equal(rec.Frames.Select(f => f.Measured), back.Frames.Select(f => f.Measured));
         Assert.Equal(rec.Frames.Select(f => f.Protection), back.Frames.Select(f => f.Protection));
+        Assert.Equal(rec.Frames.Select(f => f.Firmware), back.Frames.Select(f => f.Firmware));
     }
 
     [Fact]

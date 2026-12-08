@@ -1,4 +1,4 @@
-seq,t_s,source,pack_voltage_V,pack_current_A,pack_soc,meas_t_s,pack_voltage_meas_V,adc_v_code,v_saturated,pack_current_meas_A,adc_i_code,i_saturated,protection_enabled,contactor_closed,fault,condition_t_s,trip_t_s,v01_V,v02_V
-0,0,Sim,129.5,0,0.65,0.34,129.47,1965,0,20.02,2384,0,1,1,None,,,3.7,3.7
-1,0.05,Sim,129.1,20,0.649988,0.34,129.47,1965,0,20.02,2384,0,1,1,None,,,3.689,3.6891
-2,0.1,Sim,129.0999,-36.5,0.30000000000000004,0.34,129.47,1965,0,20.02,2384,0,1,0,ChargeOc,0.09,0.1,3.6889,3.68905
+seq,t_s,source,pack_voltage_V,pack_current_A,pack_soc,meas_t_s,pack_voltage_meas_V,adc_v_code,v_saturated,pack_current_meas_A,adc_i_code,i_saturated,protection_enabled,contactor_closed,fault,condition_t_s,trip_t_s,fw_state,fw_block_seq,fw_i_min_A,fw_i_max_A,fw_i_ripple_rms_A,fw_soc,v01_V,v02_V
+0,0,Sim,129.5,0,0.65,0.34,129.47,1965,0,20.02,2384,0,1,1,None,,,,,,,,,3.7,3.7
+1,0.05,Sim,129.1,20,0.649988,0.34,129.47,1965,0,20.02,2384,0,1,1,None,,,,,,,,,3.689,3.6891
+2,0.1,Sim,129.0999,-36.5,0.30000000000000004,0.34,129.47,1965,0,20.02,2384,0,1,0,ChargeOc,0.09,0.1,Fault,10,-38.5,-34.5,1.414,0.30000000000000004,3.6889,3.68905

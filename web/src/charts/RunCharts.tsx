@@ -72,6 +72,33 @@ export function RunCharts({ frames, xMax, exportName, limits }: Props) {
         </>
       )}
 
+      {frames.some((f) => f.firmware) && (
+        <>
+          <LineChart
+            title="Akım dalgalanması RMS (firmware blok istatistiği)"
+            unit="A"
+            points={series(
+              frames.filter((f) => f.firmware && f.firmware.blockSeq > 0),
+              (f) => f.firmware!.currentRippleRms_A,
+            )}
+            xMax={xMax}
+            digits={3}
+            exportName={exportName}
+          />
+          <LineChart
+            title="SOC farkı (firmware − model)"
+            unit="% puan"
+            points={series(
+              frames.filter((f) => f.firmware),
+              (f) => (f.firmware!.soc - f.packSoc) * 100,
+            )}
+            xMax={xMax}
+            digits={4}
+            exportName={exportName}
+          />
+        </>
+      )}
+
       <details className="table-view">
         <summary>Tablo görünümü (son 20 çerçeve)</summary>
         <table>

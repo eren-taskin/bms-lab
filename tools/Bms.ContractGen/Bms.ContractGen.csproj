@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Bms.Contracts\Bms.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Bms.Core\Bms.Core.csproj" />
   </ItemGroup>
 
   <PropertyGroup>
