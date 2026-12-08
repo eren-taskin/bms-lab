@@ -9,6 +9,7 @@
 
 void sil_hal_reset(float soc0);
 void sil_hal_set_cells(const float *v);
+void sil_hal_set_ntc(const float *t_c, uint8_t count);
 bool sil_hal_contactor(void);
 
 typedef struct {

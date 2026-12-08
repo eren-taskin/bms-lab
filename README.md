@@ -10,17 +10,23 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 2b.** SIM, SIL ve RTOS zamanlama laboratuvari var.
+**Faz 2c.** SIM, SIL, RTOS zamanlama laboratuvari ve fiziksel paket/termal modeli var.
 
 - SIM: 35 seri grup Rint modeli + Coulomb SOC, SignalR ile canli grafik, SQLite deney
   gunlugu ve PNG/CSV/JSON disa aktarma. Master kartin olcum zinciri (5 MOhm / 62 kOhm
   bolucu + AMC3311, 0,33 mOhm sont + AMC3302, 12 bit ADC) ve yazilim korumasi
-  (OV 4,22 V, UV 2,50 V, sarj akimi 72 A; 10 ms olcum, 20 ms koruma) ara rapordaki
-  degerlerle calisir.
+  (OV 4,22 V, UV 2,50 V, sarj akimi 72 A; sarj sicakligi 0-45 C, desarj <= 60 C;
+  10 ms olcum, 20 ms koruma) ara rapordaki degerlerle calisir.
+- Fiziksel paket (sol panel): 280 hucrenin (4 x 8S8P + 1 x 3S8P) ve baralarin
+  yakinlastirilabilir 2B yerlesimi, 2B isil agdan canli hucre sicaklik haritasi (lab
+  varsayimi), modul basina en az 2 suruklenebilir NTC (merkez ve kenar), gercek en sicak
+  hucre ile NTC farki (kor nokta) ve NTC uzerinden OT/UT korumasi (yanlis yerlesimde gec
+  algilama). Kesinlesmemis slave AFE kartlari kesikli cizgi ve "belirsiz" etiketiyle
+  gosterilir; Ders 07 (`content/lessons/07-ntc-yerlesimi.md`) NTC yerlesimini aciklar.
 - SIL: `firmware/core` altindaki C firmware'i (ADC/DMA blok istatistigi, koruma durum
-  makinesi, SOC, rapordaki gorev kumesi) bilgisayarda derlenir ve paket modeliyle kapali
-  dongude kontaktoru surer. Kod arayuzun sagindaki kod panelinden yazilir; derleme
-  hatalari satira baglanir; dersler (`content/lessons`) ayni panelde.
+  makinesi, NTC OT/UT, SOC, rapordaki gorev kumesi) bilgisayarda derlenir ve paket
+  modeliyle kapali dongude kontaktoru surer. Kod arayuzun sagindaki kod panelinden yazilir;
+  derleme hatalari satira baglanir; dersler (`content/lessons`) ayni panelde.
 - RTOS zamanlama laboratuvari: kullanicinin `core/bms_tasks.c` tablosundaki periyot ve
   oncelikleri okuyup yanit suresi analizi (RTA, kilit bloklamasi, kesmeler), islemci
   kullanimi (%70 hedefi ve Liu-Layland siniri), olay tabanli zamanlayici simulasyonu,

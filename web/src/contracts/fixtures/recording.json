@@ -1,6 +1,6 @@
 [
   {
-    "schemaVersion": "0.3.0",
+    "schemaVersion": "0.4.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 0,
@@ -28,10 +28,11 @@
       "conditionAt_s": null,
       "tripAt_s": null
     },
-    "firmware": null
+    "firmware": null,
+    "thermal": null
   },
   {
-    "schemaVersion": "0.3.0",
+    "schemaVersion": "0.4.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 1,
@@ -59,10 +60,11 @@
       "conditionAt_s": null,
       "tripAt_s": null
     },
-    "firmware": null
+    "firmware": null,
+    "thermal": null
   },
   {
-    "schemaVersion": "0.3.0",
+    "schemaVersion": "0.4.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 2,
@@ -97,6 +99,22 @@
       "currentMax_A": -34.5,
       "currentRippleRms_A": 1.414,
       "soc": 0.30000000000000004
+    },
+    "thermal": {
+      "trueMax_C": 31.4,
+      "trueMin_C": 25.1,
+      "hottestCellIndex": 1,
+      "ntcMax_C": 29.8,
+      "ntcMin_C": 25.2,
+      "maxDelta_C": 1.6,
+      "ntcTemperatures_C": [
+        29.8,
+        25.2
+      ],
+      "cellTemperatures_C": [
+        25.1,
+        31.4
+      ]
     }
   }
 ]

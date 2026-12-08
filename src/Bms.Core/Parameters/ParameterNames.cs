@@ -33,4 +33,15 @@ public static class ParameterNames
     public const string SocPeriod_s = "SocPeriod_s";
     public const string CanPeriod_s = "CanPeriod_s";
     public const string BalancePeriod_s = "BalancePeriod_s";
+    public const string ChargeTempMin_C = "ChargeTempMin_C";
+    public const string ChargeTempMax_C = "ChargeTempMax_C";
+    public const string DischargeTempMax_C = "DischargeTempMax_C";
+    public const string ModuleCount = "ModuleCount";
+    public const string NtcPerModuleMin = "NtcPerModuleMin";
+    public const string CellThermalCap_JperK = "CellThermalCap_JperK";
+    public const string CellToCellConductance_WperK = "CellToCellConductance_WperK";
+    public const string AmbientBaseConductance_WperK = "AmbientBaseConductance_WperK";
+    public const string AmbientEdgeConductance_WperK = "AmbientEdgeConductance_WperK";
+    public const string CellThermalExtraResistance_Ohm = "CellThermalExtraResistance_Ohm";
+    public const string NtcTimeConstant_s = "NtcTimeConstant_s";
 }

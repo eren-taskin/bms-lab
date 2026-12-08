@@ -20,6 +20,9 @@ void bms_hal_contactor_set(bool closed);
 /* Slave kartlardan son grup gerilimleri. Veri yoksa false. */
 bool bms_hal_read_cells(float v[BMS_SERIES_COUNT]);
 
+/* Fiziksel NTC sensorlerinden sicakliklar (C). Okunan sensor sayisini dondurur (0 = veri yok). */
+uint8_t bms_hal_read_ntc(float t_c[BMS_NTC_MAX_COUNT]);
+
 /* Kalici bellekteki son SOC (0..1). Ilk acilista OCV tablosundan gelecek; SIL senaryodan verir. */
 float bms_hal_nvm_load_soc(void);
 

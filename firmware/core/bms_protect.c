@@ -23,7 +23,7 @@ void bms_protect_init(void)
     bms_hal_contactor_set(false);
 }
 
-static bms_fault_t check(const bms_meas_t *meas, const bms_cells_t *cells)
+static bms_fault_t check(const bms_meas_t *meas, const bms_cells_t *cells, const bms_temps_t *temps)
 {
     if (cells->v_max >= BMS_CELL_OV_TRIP_V) {
         return BMS_FAULT_CELL_OV;
@@ -35,10 +35,24 @@ static bms_fault_t check(const bms_meas_t *meas, const bms_cells_t *cells)
     if (-meas->block.i_mean_a > BMS_CHARGE_OC_TRIP_A) {
         return BMS_FAULT_CHARGE_OC;
     }
+    /* Sicaklik korumasi yalniz fiziksel NTC olcumleri uzerinden calisir (ara rapor Tablo 2). */
+    if (temps->valid && temps->count > 0u) {
+        const bool charging = meas->block.i_mean_a < -BMS_CHARGE_DETECT_A;
+        if (charging) {
+            if (temps->t_max_c >= BMS_CHARGE_TEMP_MAX_C) {
+                return BMS_FAULT_CHARGE_OT;
+            }
+            if (temps->t_min_c < BMS_CHARGE_TEMP_MIN_C) {
+                return BMS_FAULT_CHARGE_UT;
+            }
+        } else if (temps->t_max_c >= BMS_DISCHARGE_TEMP_MAX_C) {
+            return BMS_FAULT_DISCHARGE_OT;
+        }
+    }
     return BMS_FAULT_NONE;
 }
 
-void bms_protect_step(const bms_meas_t *meas, const bms_cells_t *cells, uint32_t now_ms)
+void bms_protect_step(const bms_meas_t *meas, const bms_cells_t *cells, const bms_temps_t *temps, uint32_t now_ms)
 {
     if (s_state == BMS_STATE_FAULT) {
         return;
@@ -47,7 +61,7 @@ void bms_protect_step(const bms_meas_t *meas, const bms_cells_t *cells, uint32_t
         return;   /* veri gelene kadar INIT'te kal, kontaktor acik */
     }
 
-    const bms_fault_t f = check(meas, cells);
+    const bms_fault_t f = check(meas, cells, temps);
     if (f != BMS_FAULT_NONE) {
         s_fault = f;
         s_trip_ms = now_ms;

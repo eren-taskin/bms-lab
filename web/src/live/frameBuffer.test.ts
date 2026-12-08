@@ -16,6 +16,7 @@ const frame = (seq: number, sessionId = 's1'): TelemetryFrame => ({
   measured: null,
   protection: null,
   firmware: null,
+  thermal: null,
 })
 
 describe('appendFrame @REQ-UI-003', () => {

@@ -68,6 +68,7 @@ public static class ContractSamples
             GroupVoltages_V = [3.6889, 3.68905],
             Protection = new ProtectionStatus(true, false, ProtectionFault.ChargeOc, 0.09, 0.1),
             Firmware = new FirmwareValues(FirmwareState.Fault, 10, -38.5, -34.5, 1.414, 0.30000000000000004),
+            Thermal = new ThermalValues(31.4, 25.1, 1, 29.8, 25.2, 1.6, [29.8, 25.2], [25.1, 31.4]),
         });
         return rec;
     }

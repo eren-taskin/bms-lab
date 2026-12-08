@@ -39,6 +39,11 @@ public static class FirmwareParamsHeader
         new("CAN_PERIOD_MS", ParameterNames.CanPeriod_s, 1000, true, "ms"),
         new("BALANCE_PERIOD_MS", ParameterNames.BalancePeriod_s, 1000, true, "ms"),
         new("FAULT_TO_SAFE_MAX_MS", ParameterNames.FaultToSafeMax_s, 1000, true, "ms"),
+        new("CHARGE_TEMP_MIN_C", ParameterNames.ChargeTempMin_C, 1, false, "C"),
+        new("CHARGE_TEMP_MAX_C", ParameterNames.ChargeTempMax_C, 1, false, "C"),
+        new("DISCHARGE_TEMP_MAX_C", ParameterNames.DischargeTempMax_C, 1, false, "C"),
+        new("MODULE_COUNT", ParameterNames.ModuleCount, 1, true, string.Empty),
+        new("NTC_PER_MODULE_MIN", ParameterNames.NtcPerModuleMin, 1, true, string.Empty),
     ];
 
     public static string Generate() => Generate(new ParameterSet(InterimReport.Parameters));

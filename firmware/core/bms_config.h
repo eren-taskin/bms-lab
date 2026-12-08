@@ -33,6 +33,13 @@
 #define BMS_CELL_OV_TRIP_V          BMS_REPORT_CELL_OV_TRIP_V
 #define BMS_CELL_UV_TRIP_V          BMS_REPORT_CELL_UV_TRIP_V
 #define BMS_CHARGE_OC_TRIP_A        BMS_REPORT_CHARGE_CURRENT_MAX_A
+#define BMS_CHARGE_TEMP_MIN_C       BMS_REPORT_CHARGE_TEMP_MIN_C
+#define BMS_CHARGE_TEMP_MAX_C       BMS_REPORT_CHARGE_TEMP_MAX_C
+#define BMS_DISCHARGE_TEMP_MAX_C    BMS_REPORT_DISCHARGE_TEMP_MAX_C
+#define BMS_CHARGE_DETECT_A         0.5f    /* sarj yonunu ADC gurultusunden ayiran olu bant */
+
+/* Fiziksel NTC ust siniri (ara rapor: 5 modul x en az 2 NTC = 10) */
+#define BMS_NTC_MAX_COUNT           16u
 
 /* Gorev periyotlari (ara rapor Tablo 2 ve IP12) */
 #define BMS_MEASURE_PERIOD_MS       BMS_REPORT_MEASUREMENT_PERIOD_MS

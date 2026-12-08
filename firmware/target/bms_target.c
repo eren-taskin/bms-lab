@@ -62,6 +62,21 @@ bool bms_hal_read_cells(float v[BMS_SERIES_COUNT])
 #endif
 }
 
+uint8_t bms_hal_read_ntc(float t_c[BMS_NTC_MAX_COUNT])
+{
+#if BMS_BENCH_FAKE_CELLS
+    const uint8_t count = (uint8_t)(BMS_REPORT_MODULE_COUNT * BMS_REPORT_NTC_PER_MODULE_MIN);
+    for (uint8_t k = 0; k < count && k < BMS_NTC_MAX_COUNT; k++) {
+        t_c[k] = 25.0f;
+    }
+    return count < BMS_NTC_MAX_COUNT ? count : (uint8_t)BMS_NTC_MAX_COUNT;
+#else
+    /* Slave NTC ADC kanallari henuz tanimli degil (Faz 2d). */
+    (void)t_c;
+    return 0u;
+#endif
+}
+
 float bms_hal_nvm_load_soc(void)
 {
     return BMS_TARGET_SOC_DEFAULT;

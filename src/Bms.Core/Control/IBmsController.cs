@@ -11,13 +11,15 @@ namespace Bms.Core.Control;
 /// <param name="Current_A">Kontaktor su anki durumunda kalirsa bu anda akan akim.</param>
 /// <param name="PackVoltage_V">Paket uc gerilimi.</param>
 /// <param name="GroupVoltages_V">Seri grup gerilimleri (slave kartlarin olcecegi degerler).</param>
+/// <param name="NtcTemperatures_C">Fiziksel NTC sensorlerinin olctugu sicakliklar (C). Gercek hucre sicakliklari degildir.</param>
 public sealed record ControllerObservation(
     double T_s,
     double Dt_s,
     double LastIntervalCurrent_A,
     double Current_A,
     double PackVoltage_V,
-    IReadOnlyList<double> GroupVoltages_V);
+    IReadOnlyList<double> GroupVoltages_V,
+    IReadOnlyList<double>? NtcTemperatures_C = null);
 
 /// <summary>Kontrolcunun karari ve gozlemlenebilir ic durumu.</summary>
 public sealed record ControllerDecision(

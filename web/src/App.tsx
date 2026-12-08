@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { CodePanel } from './code/CodePanel'
 import { FirmwareProvider } from './code/FirmwareContext'
+import type { NtcPlacement, PackLayout, TelemetryFrame } from './contracts/generated'
 import { labSections, statusLabel } from './labs'
 import { LiveRunPage } from './live/LiveRunPage'
+import { fetchPackLayout } from './pack/packClient'
 import { PackPanel } from './pack/PackPanel'
 import { RunsPanel } from './runs/RunsPanel'
 import { TimingLabPage } from './timing/TimingLabPage'
@@ -15,12 +17,18 @@ interface Health {
 }
 
 /**
- * Üç bölmeli çalışma tezgâhı: solda fiziksel paket, ortada canlı koşu / RTOS zamanlama,
- * sağda her zaman açık kod paneli (firmware, dersler, SIL konsolu).
+ * Üç bölmeli çalışma tezgâhı: solda fiziksel paket (280 hücre, canlı sıcaklık haritası, sürüklenebilir NTC),
+ * ortada canlı koşu / RTOS zamanlama, sağda her zaman açık kod paneli (firmware, dersler, SIL konsolu).
  */
 function App() {
   const [health, setHealth] = useState<Health | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [packLayout, setPackLayout] = useState<PackLayout | null>(null)
+  const [packError, setPackError] = useState<string | null>(null)
+  const [ntcPlacements, setNtcPlacements] = useState<NtcPlacement[]>([])
+  const [liveFrame, setLiveFrame] = useState<TelemetryFrame | null>(null)
+  const [isRunning, setIsRunning] = useState(false)
+  const [ntcDirtyAfterRun, setNtcDirtyAfterRun] = useState(false)
   const [runsVersion, setRunsVersion] = useState(0)
   const [centerTab, setCenterTab] = useState<CenterTab>('live')
 
@@ -29,33 +37,57 @@ function App() {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(setHealth)
       .catch((e: Error) => setError(e.message))
+
+    fetchPackLayout()
+      .then((layout) => {
+        setPackLayout(layout)
+        setNtcPlacements([...layout.defaultNtcPlacements])
+      })
+      .catch((e: Error) => setPackError(e.message))
   }, [])
+
+  function handleChangeNtc(next: NtcPlacement[]) {
+    setNtcPlacements(next)
+    if (liveFrame !== null) {
+      setNtcDirtyAfterRun(true)
+    }
+  }
 
   return (
     <FirmwareProvider>
       <div className="workbench">
         <aside className="pane pane-left" aria-label="Fiziksel paket">
-          <PackPanel />
-          <h3>Laboratuvar bölümleri</h3>
-          <ul className="labs">
-            {labSections.map((s) => (
-              <li key={s.id}>
-                <strong>{s.title}</strong>
-                <span className="muted small">
-                  {' '}
-                  · {statusLabel(s.status)} · hedef {s.targetRelease}
-                </span>
-              </li>
-            ))}
-          </ul>
-          <p className="muted small">
-            Sunucu:{' '}
-            {health
-              ? `${health.status} (veri sözleşmesi ${health.schemaVersion})`
-              : error
-                ? `bağlanılamadı: ${error}`
-                : 'kontrol ediliyor…'}
-          </p>
+          <PackPanel
+            layout={packLayout}
+            error={packError}
+            placements={ntcPlacements}
+            frame={liveFrame}
+            disabled={isRunning}
+            dirtyAfterRun={ntcDirtyAfterRun}
+            onChangePlacements={handleChangeNtc}
+          />
+          <details className="pack-footer-card">
+            <summary>Laboratuvar bölümleri &amp; sunucu durumu</summary>
+            <ul className="pack-labs">
+              {labSections.map((s) => (
+                <li key={s.id}>
+                  <strong>{s.title}</strong>
+                  <span className="pack-muted">
+                    {' '}
+                    · {statusLabel(s.status)} · hedef {s.targetRelease}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="pack-muted pack-health">
+              Sunucu:{' '}
+              {health
+                ? `${health.status} (veri sözleşmesi ${health.schemaVersion})`
+                : error
+                  ? `bağlanılamadı: ${error}`
+                  : 'kontrol ediliyor…'}
+            </p>
+          </details>
         </aside>
 
         <main className="pane pane-center">
@@ -84,7 +116,15 @@ function App() {
           </nav>
           {centerTab === 'live' ? (
             <>
-              <LiveRunPage onRunEnded={() => setRunsVersion((v) => v + 1)} />
+              <LiveRunPage
+                ntcPlacements={ntcPlacements.length > 0 ? ntcPlacements : null}
+                onFrame={setLiveFrame}
+                onRunningChange={(running) => {
+                  setIsRunning(running)
+                  if (running) setNtcDirtyAfterRun(false)
+                }}
+                onRunEnded={() => setRunsVersion((v) => v + 1)}
+              />
               <RunsPanel refreshKey={runsVersion} />
             </>
           ) : (

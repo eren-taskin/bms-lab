@@ -47,12 +47,12 @@ public sealed class SimulationHub(
             config = BmsConfiguration.Create(pack, request.Settings);
             if (request.Controller == ControllerKind.Firmware)
             {
-                (recording, controllerInfo) = RunFirmware(preset, config, request.Sil ?? SilDefaults.Options);
+                (recording, controllerInfo) = RunFirmware(preset, config, request.Sil ?? SilDefaults.Options, request.NtcPlacements);
             }
             else
             {
-                recording = new PackSimulator(pack, ocv).Run(preset.Scenario, request.Settings);
-                controllerInfo = new { Kind = ControllerKind.Reference };
+                recording = new PackSimulator(pack, ocv).Run(preset.Scenario, request.Settings, request.NtcPlacements);
+                controllerInfo = new { Kind = ControllerKind.Reference, NtcPlacements = request.NtcPlacements };
             }
         }
         catch (InvalidParameterException ex)
@@ -89,7 +89,11 @@ public sealed class SimulationHub(
         }
     }
 
-    private (TelemetryRecording Recording, object Info) RunFirmware(ScenarioPreset preset, BmsConfiguration config, SilOptions options)
+    private (TelemetryRecording Recording, object Info) RunFirmware(
+        ScenarioPreset preset,
+        BmsConfiguration config,
+        SilOptions options,
+        IReadOnlyList<NtcPlacement>? ntcPlacements)
     {
         try
         {
@@ -113,9 +117,9 @@ public sealed class SimulationHub(
         try
         {
             var recording = new PackSimulator(config.Pack, TrainingAssumptions.LinearOcv)
-                .Run(preset.Scenario, config, controller, $"{build.SourceHash}|{options}");
+                .Run(preset.Scenario, config, controller, $"{build.SourceHash}|{options}", ntcPlacements);
             runLog.Last = new FirmwareRunLog(controller.Console, controller.Tasks, null);
-            return (recording, new { Kind = ControllerKind.Firmware, FirmwareSourceHash = build.SourceHash, Sil = options });
+            return (recording, new { Kind = ControllerKind.Firmware, FirmwareSourceHash = build.SourceHash, Sil = options, NtcPlacements = ntcPlacements });
         }
         catch (FirmwareRuntimeException ex)
         {

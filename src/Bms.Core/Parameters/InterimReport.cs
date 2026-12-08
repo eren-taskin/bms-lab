@@ -48,6 +48,11 @@ public static class InterimReport
         Doc(ParameterNames.SocPeriod_s, 0.100, "s", WorkPackage12),
         Doc(ParameterNames.CanPeriod_s, 0.100, "s", WorkPackage12),
         Doc(ParameterNames.BalancePeriod_s, 1.0, "s", WorkPackage12, "Dengeleme/kayit gorevi"),
+        Doc(ParameterNames.ChargeTempMin_C, 0.0, "C", Table2, "Sarj sicaklik araligi: 0-45 C"),
+        Doc(ParameterNames.ChargeTempMax_C, 45.0, "C", Table2, "Sarj sicaklik araligi: 0-45 C"),
+        Doc(ParameterNames.DischargeTempMax_C, 60.0, "C", Table2, "Desarj ust sicaklik siniri: <= 60 C"),
+        Doc(ParameterNames.ModuleCount, 5, "1", Table1, "4 x 8S8P + 1 x 3S8P (5 slave karti)"),
+        Doc(ParameterNames.NtcPerModuleMin, 2, "1", Table2, "Modul basina en az 2 NTC (merkez ve kenar)"),
     ];
 
     private static ParameterValue Doc(string name, double value, string unit, string source, string? note = null) =>

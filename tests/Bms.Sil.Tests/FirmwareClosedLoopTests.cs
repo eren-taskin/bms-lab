@@ -10,7 +10,7 @@ public sealed class FirmwareClosedLoopTests : IDisposable
 
     public void Dispose() => fw.Dispose();
 
-    private TelemetryRecording Run(string presetId, SilOptions? options = null)
+    private TelemetryRecording Run(string presetId, SilOptions? options = null, IReadOnlyList<NtcPlacement>? ntcPlacements = null)
     {
         var build = fw.Builder.Build();
         Assert.True(build.Result.Ok, build.Result.Output);
@@ -18,7 +18,7 @@ public sealed class FirmwareClosedLoopTests : IDisposable
         var config = BmsConfiguration.Default();
         using var controller = new FirmwareController(build.ExecutablePath!, preset.Scenario.InitialSoc, options ?? SilDefaults.Options, config.Chain);
         Assert.Equal(["protect", "measure", "soc", "can", "balance"], controller.Tasks.Select(t => t.Name));
-        return new PackSimulator(config.Pack, TrainingAssumptions.LinearOcv).Run(preset.Scenario, config, controller, build.SourceHash);
+        return new PackSimulator(config.Pack, TrainingAssumptions.LinearOcv).Run(preset.Scenario, config, controller, build.SourceHash, ntcPlacements);
     }
 
     [Fact]
@@ -141,5 +141,33 @@ public sealed class FirmwareClosedLoopTests : IDisposable
         new PackSimulator(config.Pack, TrainingAssumptions.LinearOcv).Run(preset.Scenario, config, controller, build.SourceHash);
 
         Assert.Contains(controller.Console, l => l.StartsWith("TRIP 1 at ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Req", "SIM-008")]
+    [Trait("Req", "PHY-002")]
+    [Trait("Req", "EMB-005")]
+    public void FirmwareThermalProtection_TripsOnOtAndUt_AndShowsBlindSpotWhenEdgeOnly()
+    {
+        var topo = Bms.Core.Thermal.PackTopology.ForPack(PackDefinition.Default());
+
+        var goodOt = Run("desarj-ot", ntcPlacements: topo.DefaultNtcPlacements());
+        Assert.Equal(ProtectionFault.DischargeOt, goodOt.Frames[^1].Protection!.Fault);
+        Assert.False(goodOt.Frames[^1].Protection!.ContactorClosed);
+        Assert.Equal(FirmwareState.Fault, goodOt.Frames[^1].Firmware!.State);
+
+        var edgeOt = Run("desarj-ot", ntcPlacements: topo.EdgeOnlyNtcPlacements());
+        Assert.True(edgeOt.Frames.Max(f => f.Thermal!.MaxDelta_C) > 6.0);
+        Assert.True(
+            edgeOt.Frames[^1].Protection!.TripAt_s is null ||
+            edgeOt.Frames[^1].Protection!.TripAt_s > goodOt.Frames[^1].Protection!.TripAt_s!.Value + 15.0);
+
+        var chargeOt = Run("sarj-ot");
+        Assert.Equal(ProtectionFault.ChargeOt, chargeOt.Frames[^1].Protection!.Fault);
+        Assert.Equal(FirmwareState.Fault, chargeOt.Frames[^1].Firmware!.State);
+
+        var chargeUt = Run("soguk-sarj-ut");
+        Assert.Equal(ProtectionFault.ChargeUt, chargeUt.Frames[^1].Protection!.Fault);
+        Assert.Equal(FirmwareState.Fault, chargeUt.Frames[^1].Firmware!.State);
     }
 }

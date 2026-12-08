@@ -6,11 +6,11 @@ namespace Bms.Contracts;
 /// </summary>
 public static class SchemaInfo
 {
-    public const string Version = "0.3.0";
+    public const string Version = "0.4.0";
 
     /// <summary>
-    /// Okunabilen eski surumler. 0.1.0'da olcum/koruma, 0.2.0'da firmware alanlari yoktur;
-    /// okunurken bu alanlar bos (null) kalir, degerler degismez.
+    /// Okunabilen eski surumler. 0.1.0'da olcum/koruma, 0.2.0'da firmware, 0.3.0'da termal alanlar
+    /// yoktur; okunurken bu alanlar bos (null) kalir, degerler degismez.
     /// </summary>
-    public static IReadOnlyList<string> ReadableOlderVersions { get; } = ["0.1.0", "0.2.0"];
+    public static IReadOnlyList<string> ReadableOlderVersions { get; } = ["0.1.0", "0.2.0", "0.3.0"];
 }

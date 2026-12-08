@@ -14,7 +14,8 @@ public sealed record RunRequest(
     double Speed,
     BmsSettings? Settings = null,
     ControllerKind Controller = ControllerKind.Reference,
-    SilOptions? Sil = null);
+    SilOptions? Sil = null,
+    IReadOnlyList<NtcPlacement>? NtcPlacements = null);
 
 /// <summary>Kosuda kontaktoru kim yonetir.</summary>
 [TsExport]
