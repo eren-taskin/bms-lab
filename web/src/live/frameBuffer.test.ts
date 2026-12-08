@@ -13,6 +13,8 @@ const frame = (seq: number, sessionId = 's1'): TelemetryFrame => ({
   packCurrent_A: 20,
   packSoc: 0.65,
   groupVoltages_V: [3.7],
+  measured: null,
+  protection: null,
 })
 
 describe('appendFrame @REQ-UI-003', () => {

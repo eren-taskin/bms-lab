@@ -33,6 +33,14 @@ describe('parseTelemetryCsv @REQ-UI-001', () => {
     expect(() => parseTelemetryCsv(text, 's')).toThrow(message)
   })
 
+  it('still reads the phase 1c CSV without measurement columns', () => {
+    const old = `${header},v01_V\n0,0,Sim,126,0,0.5,3.6\n1,0.05,Sim,125.9,20,0.4999,3.597\n`
+    const frames = parseTelemetryCsv(old, 's')
+    expect(frames).toHaveLength(2)
+    expect(frames[1].measured).toBeNull()
+    expect(frames[1].groupVoltages_V).toEqual([3.597])
+  })
+
   it('rejects mixed modes @REQ-DATA-003', () => {
     expect(() => parseTelemetryCsv(`${header}\n0,0,Sim,1,2,0.5\n1,0.1,Meas,1,2,0.5\n`, 's')).toThrow('karıştırılamaz')
   })

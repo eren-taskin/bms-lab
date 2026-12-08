@@ -53,7 +53,7 @@ public class PackSimulatorTests
     public void PackVoltage_IsSumOf35GroupRintVoltages()
     {
         var pack = PackDefinition.Default();
-        var rec = Simulator.Run(new Scenario("sabit", 1.0, CurrentProfile.Constant(24, 10), 0.5));
+        var rec = Simulator.Run(new Scenario("sabit", 0.01, CurrentProfile.Constant(24, 10), 0.5));
         var first = rec.Frames[0];
 
         var groupOcv = TrainingAssumptions.LinearOcv.Evaluate(0.5);

@@ -164,3 +164,70 @@ main {
   font: inherit;
   margin-bottom: 8px;
 }
+.bms-settings {
+  margin: 16px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
+.bms-settings summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 20px;
+  margin-top: 12px;
+}
+.settings-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 8px;
+  border-left: 3px solid transparent;
+}
+.settings-grid label.trial {
+  border-left-color: var(--series-1);
+}
+.input-unit input {
+  width: 90px;
+  margin-right: 6px;
+}
+.chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+.chain table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.chain caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 4px;
+}
+.chain th,
+.chain td {
+  text-align: left;
+  padding: 2px 10px 2px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.chain th {
+  font-weight: normal;
+  color: var(--text-2);
+}
+.protection-line {
+  font-size: 0.9em;
+}
+.badge-open {
+  border-color: #d03b3b;
+  color: var(--text);
+}
+.chart .reference line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}

@@ -54,3 +54,45 @@ public class TelemetryCsvTests
         Assert.Throws<FormatException>(() => TelemetryCsv.Read(csv, Guid.Empty));
     }
 }
+
+public class TelemetryCsvCompatibilityTests
+{
+    [Fact]
+    [Trait("Req", "UI-001")]
+    public void ExtendedColumns_RoundTripMeasurementAndProtection()
+    {
+        var rec = ContractSamples.Recording;
+
+        var back = TelemetryCsv.Read(TelemetryCsv.Write(rec), rec.SessionId);
+
+        Assert.Equal(rec.Frames.Select(f => f.Measured), back.Frames.Select(f => f.Measured));
+        Assert.Equal(rec.Frames.Select(f => f.Protection), back.Frames.Select(f => f.Protection));
+    }
+
+    [Fact]
+    [Trait("Req", "UI-001")]
+    public void PhaseOneCsv_WithoutMeasurementColumns_StillReads()
+    {
+        const string csv = "seq,t_s,source,pack_voltage_V,pack_current_A,pack_soc,v01_V\n0,0,Sim,126,0,0.5,3.6\n1,0.05,Sim,125.9,20,0.4999,3.597\n";
+
+        var rec = TelemetryCsv.Read(csv, Guid.Empty);
+
+        Assert.Equal(2, rec.Frames.Count);
+        Assert.All(rec.Frames, f => Assert.Null(f.Measured));
+        Assert.Equal([3.597], rec.Frames[1].GroupVoltages_V);
+    }
+
+    [Fact]
+    [Trait("Req", "DATA-003")]
+    public void OlderSchemaFrame_UpgradesWithoutChangingValues()
+    {
+        var old = ContractSamples.TelemetryFrame with { SchemaVersion = "0.1.0", Measured = null, Protection = null };
+
+        var up = TelemetryRecording.UpgradeToCurrent(old);
+
+        Assert.Equal(SchemaInfo.Version, up.SchemaVersion);
+        Assert.Equal(old.PackVoltage_V, up.PackVoltage_V);
+        Assert.Null(up.Measured);
+        Assert.Throws<InvalidOperationException>(() => TelemetryRecording.UpgradeToCurrent(old with { SchemaVersion = "9.9.9" }));
+    }
+}

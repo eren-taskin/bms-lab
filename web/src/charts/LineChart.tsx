@@ -12,6 +12,10 @@ interface Props {
   yDomain?: [number, number]
   /** Verilirse basligin yaninda PNG indirme dugmesi cikar; dosya adinin on eki. */
   exportName?: string
+  /** Kesikli yatay referans cizgisi (ornegin koruma esigi). Seri degildir, etiketiyle cizilir. */
+  reference?: { value: number; label: string }
+  /** Kesikli dikey isaret (ornegin kontaktorun acildigi an). */
+  marker?: { t: number; label: string }
 }
 
 const W = 720
@@ -30,22 +34,22 @@ function niceTicks(lo: number, hi: number, count = 4): number[] {
 }
 
 /** Tek seri, tek eksen zaman grafigi; ustune gelince ince cizgi ve deger kutusu. */
-export function LineChart({ title, unit, points, xMax, digits = 2, yDomain, exportName }: Props) {
+export function LineChart({ title, unit, points, xMax, digits = 2, yDomain, exportName, reference, marker }: Props) {
   const [hover, setHover] = useState<number | null>(null)
   const svgRef = useRef<SVGSVGElement>(null)
 
   const [y0, y1] = useMemo<[number, number]>(() => {
     if (yDomain) return yDomain
-    if (points.length === 0) return [0, 1]
-    let lo = Infinity
-    let hi = -Infinity
+    if (points.length === 0) return reference ? [reference.value - 1, reference.value + 1] : [0, 1]
+    let lo = reference?.value ?? Infinity
+    let hi = reference?.value ?? -Infinity
     for (const p of points) {
       lo = Math.min(lo, p.v)
       hi = Math.max(hi, p.v)
     }
     const pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.05 || 1
     return [lo - pad, hi + pad]
-  }, [points, yDomain])
+  }, [points, yDomain, reference])
 
   const xs = (t: number) => M.left + (t / (xMax || 1)) * (W - M.left - M.right)
   const ys = (v: number) => M.top + (1 - (v - y0) / (y1 - y0)) * (H - M.top - M.bottom)
@@ -106,6 +110,22 @@ export function LineChart({ title, unit, points, xMax, digits = 2, yDomain, expo
             </text>
           ))}
         </g>
+        {reference && (
+          <g className="reference">
+            <line x1={M.left} x2={W - M.right} y1={ys(reference.value)} y2={ys(reference.value)} />
+            <text x={W - M.right} y={ys(reference.value) - 4} textAnchor="end">
+              {reference.label}
+            </text>
+          </g>
+        )}
+        {marker && (
+          <g className="reference">
+            <line x1={xs(marker.t)} x2={xs(marker.t)} y1={M.top} y2={H - M.bottom} />
+            <text x={xs(marker.t) - 4} y={M.top + 10} textAnchor="end">
+              {marker.label}
+            </text>
+          </g>
+        )}
         <path d={path} className="series" />
         {hovered && (
           <g className="hover">

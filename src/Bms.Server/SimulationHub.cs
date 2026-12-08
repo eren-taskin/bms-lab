@@ -32,7 +32,18 @@ public sealed class SimulationHub(RunJournal journal, TimeProvider time, ILogger
 
         var pack = PackDefinition.Default();
         var ocv = TrainingAssumptions.LinearOcv;
-        var recording = new PackSimulator(pack, ocv).Run(preset.Scenario);
+        BmsConfiguration config;
+        TelemetryRecording recording;
+        try
+        {
+            config = BmsConfiguration.Create(pack, request.Settings);
+            recording = new PackSimulator(pack, ocv).Run(preset.Scenario, request.Settings);
+        }
+        catch (InvalidParameterException ex)
+        {
+            throw new HubException($"Gecersiz ayar: {ex.Message}");
+        }
+
         var sent = new TelemetryRecording(recording.SessionId, recording.Source);
         var startedAt = time.GetUtcNow();
         var clock = Stopwatch.StartNew();
@@ -58,7 +69,7 @@ public sealed class SimulationHub(RunJournal journal, TimeProvider time, ILogger
         }
         finally
         {
-            Save(preset, request, startedAt, sent, recording.Frames.Count, RunConfiguration.ToJson(pack, ocv, preset));
+            Save(preset, request, startedAt, sent, recording.Frames.Count, RunConfiguration.ToJson(config, ocv, preset));
         }
     }
 

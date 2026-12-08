@@ -7,7 +7,7 @@ describe('labSections', () => {
     expect(new Set(labSections.map((s) => s.id)).size).toBe(6)
   })
 
-  it('does not present any section as available in the Phase 0 skeleton @REQ-INF-005', () => {
+  it('does not present any unfinished section as available @REQ-INF-005', () => {
     expect(labSections.every((s) => s.status !== 'available')).toBe(true)
   })
 

@@ -21,6 +21,20 @@ app.MapGet("/api/scenarios", () => ScenarioLibrary.Presets.Select(p => new Scena
     p.Scenario.Dt_s,
     p.Scenario.Dt_s * p.Scenario.OutputEvery)));
 
+app.MapGet("/api/bms/defaults", () => BmsConfiguration.DefaultSettings(Bms.Core.Parameters.PackDefinition.Default()));
+
+app.MapPost("/api/bms/measurement-chain", (BmsSettings settings) =>
+{
+    try
+    {
+        return Results.Ok(BmsConfiguration.Create(Bms.Core.Parameters.PackDefinition.Default(), settings).Chain.Summary());
+    }
+    catch (InvalidParameterException ex)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["settings"] = [ex.Message] });
+    }
+});
+
 app.MapRunEndpoints();
 app.MapHub<SimulationHub>(SimulationHub.Path);
 

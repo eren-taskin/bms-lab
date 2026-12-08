@@ -104,6 +104,28 @@ public sealed class RunJournalTests : IDisposable
     }
 
     [Fact]
+    [Trait("Req", "UI-002")]
+    public void RunsSavedWithSchema010_StillOpen()
+    {
+        var rec = ContractSamples.Recording;
+        var id = Guid.NewGuid();
+        var journal = new RunJournal(DbPath);
+        journal.SaveRun(Run(id, DateTimeOffset.UnixEpoch, rec), rec, "[]");
+        using (var c = new SqliteConnection($"Data Source={DbPath}"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"UPDATE runs SET frames_json = replace(frames_json, '\"{SchemaInfo.Version}\"', '\"0.1.0\"')";
+            Assert.Equal(1, cmd.ExecuteNonQuery());
+        }
+
+        var back = journal.GetRecording(id)!;
+
+        Assert.Equal(rec.Frames.Count, back.Frames.Count);
+        Assert.All(back.Frames, f => Assert.Equal(SchemaInfo.Version, f.SchemaVersion));
+    }
+
+    [Fact]
     public void NewerFileVersion_Refused()
     {
         new RunJournal(DbPath);

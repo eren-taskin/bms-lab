@@ -19,7 +19,11 @@ public static class ContractSamples
         PackVoltage_V: 129.5,
         PackCurrent_A: 20,
         PackSoc: 0.65,
-        GroupVoltages_V: [3.7, 3.7]);
+        GroupVoltages_V: [3.7, 3.7],
+        new MeasuredValues(0.34, 129.47, 1965, false, 20.02, 2384, false),
+        new ProtectionStatus(Enabled: true, ContactorClosed: true, ProtectionFault.None, null, null));
+
+    public static BmsSettings BmsSettings { get; } = new(62e3, 4.22, 2.5, 72, 0.01, 0.02, true);
 
     public static ScenarioSummary ScenarioSummary { get; } =
         new("ornek", "Örnek", "Sözleşme testi örneği", 60, 0.01, 0.05);
@@ -44,6 +48,7 @@ public static class ContractSamples
         ["telemetryFrame.json"] = Serialize(TelemetryFrame),
         ["scenarioSummary.json"] = Serialize(ScenarioSummary),
         ["runRecord.json"] = Serialize(RunRecord),
+        ["bmsSettings.json"] = Serialize(BmsSettings),
         ["recording.json"] = Serialize(Recording.Frames),
         ["recording.csv"] = TelemetryCsv.Write(Recording),
     };
@@ -53,7 +58,16 @@ public static class ContractSamples
         var rec = new TelemetryRecording(TelemetryFrame.SessionId, DataSource.Sim);
         rec.Append(TelemetryFrame with { Seq = 0, T_s = 0, PackCurrent_A = 0, GroupVoltages_V = [3.7, 3.7] });
         rec.Append(TelemetryFrame with { Seq = 1, T_s = 0.05, PackVoltage_V = 129.1, PackCurrent_A = 20, PackSoc = 0.649988, GroupVoltages_V = [3.689, 3.6891] });
-        rec.Append(TelemetryFrame with { Seq = 2, T_s = 0.1, PackVoltage_V = 129.0999, PackCurrent_A = -36.5, PackSoc = 0.1 + 0.2, GroupVoltages_V = [3.6889, 3.68905] });
+        rec.Append(TelemetryFrame with
+        {
+            Seq = 2,
+            T_s = 0.1,
+            PackVoltage_V = 129.0999,
+            PackCurrent_A = -36.5,
+            PackSoc = 0.1 + 0.2,
+            GroupVoltages_V = [3.6889, 3.68905],
+            Protection = new ProtectionStatus(true, false, ProtectionFault.ChargeOc, 0.09, 0.1),
+        });
         return rec;
     }
 

@@ -1,5 +1,5 @@
 // Laboratuvar bolumleri. Durumlar plandaki faz takvimini yansitir; hicbiri
-// henuz uygulanmis degildir (Faz 0 iskeleti).
+// henuz tamamlanmis degildir (INF-005).
 export type LabStatus = 'planned' | 'in-progress' | 'available'
 
 export interface LabSection {
@@ -11,9 +11,9 @@ export interface LabSection {
 
 export const labSections: readonly LabSection[] = [
   { id: 'embedded', title: 'Gömülü Sistemler Labı', targetRelease: 'v0.1', status: 'planned' },
-  { id: 'battery-model', title: 'Batarya Modelleme Labı', targetRelease: 'v0.1', status: 'planned' },
+  { id: 'battery-model', title: 'Batarya Modelleme Labı', targetRelease: 'v0.1', status: 'in-progress' },
   { id: 'estimation-control', title: 'Kestirim ve Kontrol Labı', targetRelease: 'v0.1', status: 'planned' },
-  { id: 'physical-bms', title: 'Fiziksel BMS', targetRelease: 'v0.2', status: 'planned' },
+  { id: 'physical-bms', title: 'Fiziksel BMS (ölçüm zinciri, koruma)', targetRelease: 'v0.2', status: 'in-progress' },
   { id: 'hardware', title: 'Donanım Bağlantısı', targetRelease: 'v0.3', status: 'planned' },
   { id: 'journal', title: 'Gelişim ve Araştırma', targetRelease: 'v0.1', status: 'planned' },
 ]

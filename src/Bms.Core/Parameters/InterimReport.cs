@@ -10,6 +10,7 @@ namespace Bms.Core.Parameters;
 public static class InterimReport
 {
     public const string Table1 = "Ara rapor (30.11.2026), Tablo 1";
+    public const string Table2 = "Ara rapor (30.11.2026), Tablo 2";
     public const string VoltageSection = "Ara rapor (30.11.2026), Paket gerilimi olcumu";
     public const string CurrentSection = "Ara rapor (30.11.2026), Paket akimi olcumu";
     public const string Purpose = "Ara rapor (30.11.2026), Calismanin amac ve onemi";
@@ -31,6 +32,15 @@ public static class InterimReport
         Doc(ParameterNames.CurrentAmpGain, 41, "1", CurrentSection, "AMC3302"),
         Doc(ParameterNames.AdcReference_V, 3.3, "V", VoltageSection, "VDDA"),
         Doc(ParameterNames.AdcBits, 12, "1", VoltageSection),
+        Doc(ParameterNames.IsoAmpInputMax_V, 2.0, "V", VoltageSection, "AMC3311 giris araligi 0-2 V"),
+        Doc(ParameterNames.CurrentOffset_V, 1.65, "V", CurrentSection, "Sifir akim; VDDA 47 kOhm / 47 kOhm bolucu + tampon"),
+        Doc(ParameterNames.CellOvTrip_V, 4.22, "V", Table2, "OV 4,20 V, koruma esigi 4,22 V"),
+        Doc(ParameterNames.CellUvTrip_V, 2.50, "V", Table2),
+        Doc(ParameterNames.MeasurementPeriod_s, 0.010, "s", Table2),
+        Doc(ParameterNames.ProtectionPeriod_s, 0.020, "s", Table2),
+        Doc(ParameterNames.FaultToSafeMax_s, 0.100, "s", Table2, "Hata algilamadan guvenli duruma"),
+        Doc(ParameterNames.CellAccuracyTarget_V, 0.005, "V", Table2, "Hucre gerilimi <= +-5 mV"),
+        Doc(ParameterNames.CurrentAccuracyTarget_Fraction, 0.01, "1", Table2, "Paket akimi <= %1 (+-122 A tam olcek)"),
     ];
 
     private static ParameterValue Doc(string name, double value, string unit, string source, string? note = null) =>

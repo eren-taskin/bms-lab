@@ -6,5 +6,11 @@ namespace Bms.Contracts;
 /// </summary>
 public static class SchemaInfo
 {
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
+
+    /// <summary>
+    /// Okunabilen eski surumler. 0.1.0 cercevelerinde olcum ve koruma alanlari yoktur;
+    /// okunurken bu alanlar bos (null) kalir, degerler degismez.
+    /// </summary>
+    public static IReadOnlyList<string> ReadableOlderVersions { get; } = ["0.1.0"];
 }

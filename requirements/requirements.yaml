@@ -83,7 +83,12 @@ requirements:
     verification: test
   - id: SIM-006
     title: Yazilim korumasi hedef esiklerle tetiklenir
-    criterion: OV 4,22 V, UV 2,50 V, sarj OT 45 C, desarj OT 60 C; siniri bir LSB alti/ustu testleri
+    criterion: Ara rapor Tablo 2 - OV 4,22 V, UV 2,50 V, sarj akimi 72 A; esigin hemen alti/ustu testleri; hata senaryolarinda algilama gecikmesi <= 100 ms
+    release: v0.1
+    verification: test
+  - id: SIM-008
+    title: Sicaklik korumasi termal modelle tetiklenir
+    criterion: Ara rapor Tablo 2 - sarjda 0-45 C, desarjda <= 60 C; termal model ve NTC konumlari gelince
     release: v0.2
     verification: test
   - id: SIM-007
@@ -107,8 +112,8 @@ requirements:
     release: v0.1
     verification: test
   - id: EMB-002
-    title: Zamanlama analizi Test01'i yeniden uretir
-    criterion: Test01 tick CSV'sinden 14/46 ms ve 17/32 ms; RM formuluyle 14/45 ve 17/31 ms
+    title: Gorev zamanlamasi ara rapordaki BMS gorev kumesiyle analiz edilir
+    criterion: Olcum 10 ms, koruma 20 ms (en yuksek oncelik), SOC 100 ms, CAN 100 ms, dengeleme/kayit 1 s; kullanicinin girdigi WCET ile RM yanit suresi ve islemci kullanimi (<= %70 hedefi)
     release: v0.1
     verification: test
   - id: EMB-003
