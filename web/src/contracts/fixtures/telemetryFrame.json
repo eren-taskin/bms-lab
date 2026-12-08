@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.3.0",
+  "schemaVersion": "0.4.0",
   "sessionId": "00000000-0000-0000-0000-000000000001",
   "source": "Sim",
   "seq": 7,
@@ -27,5 +27,6 @@
     "conditionAt_s": null,
     "tripAt_s": null
   },
-  "firmware": null
+  "firmware": null,
+  "thermal": null
 }

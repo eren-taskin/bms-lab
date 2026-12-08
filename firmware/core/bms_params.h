@@ -50,5 +50,15 @@
 #define BMS_REPORT_BALANCE_PERIOD_MS 1000
 /* Ara rapor (30.11.2026), Tablo 2 [ms] */
 #define BMS_REPORT_FAULT_TO_SAFE_MAX_MS 100
+/* Ara rapor (30.11.2026), Tablo 2 [C] */
+#define BMS_REPORT_CHARGE_TEMP_MIN_C 0.0f
+/* Ara rapor (30.11.2026), Tablo 2 [C] */
+#define BMS_REPORT_CHARGE_TEMP_MAX_C 45.0f
+/* Ara rapor (30.11.2026), Tablo 2 [C] */
+#define BMS_REPORT_DISCHARGE_TEMP_MAX_C 60.0f
+/* Ara rapor (30.11.2026), Tablo 1 */
+#define BMS_REPORT_MODULE_COUNT 5
+/* Ara rapor (30.11.2026), Tablo 2 */
+#define BMS_REPORT_NTC_PER_MODULE_MIN 2
 
 #endif

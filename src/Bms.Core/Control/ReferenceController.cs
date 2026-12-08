@@ -39,7 +39,9 @@ public sealed class ReferenceController : IBmsController
 
         if (k % protectEvery == 0 && measured is not null && protection.ContactorClosed)
         {
-            protection.Evaluate(o.T_s, o.GroupVoltages_V.Max(), o.GroupVoltages_V.Min(), measured.PackCurrent_A);
+            double? ntcMax = o.NtcTemperatures_C is { Count: > 0 } ? o.NtcTemperatures_C.Max() : null;
+            double? ntcMin = o.NtcTemperatures_C is { Count: > 0 } ? o.NtcTemperatures_C.Min() : null;
+            protection.Evaluate(o.T_s, o.GroupVoltages_V.Max(), o.GroupVoltages_V.Min(), measured.PackCurrent_A, ntcMax, ntcMin);
         }
 
         return new ControllerDecision(protection.ContactorClosed, measured, protection.Enabled, protection.Fault, protection.TripAt_s);

@@ -81,11 +81,20 @@ public sealed class FirmwareController : IBmsController
     public ControllerDecision Step(ControllerObservation o)
     {
         var tMs = (long)Math.Round(o.T_s * 1000);
-        var sb = new StringBuilder(64 + (o.GroupVoltages_V.Count * 20));
+        var sb = new StringBuilder(96 + (o.GroupVoltages_V.Count * 20));
         sb.Append(CultureInfo.InvariantCulture, $"STEP {tMs} {o.LastIntervalCurrent_A:R} {o.PackVoltage_V:R}");
         foreach (var v in o.GroupVoltages_V)
         {
             sb.Append(CultureInfo.InvariantCulture, $" {v:R}");
+        }
+
+        if (o.NtcTemperatures_C is { Count: > 0 } ntc)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $" {ntc.Count}");
+            foreach (var t in ntc)
+            {
+                sb.Append(CultureInfo.InvariantCulture, $" {t:R}");
+            }
         }
 
         Send(sb.ToString());

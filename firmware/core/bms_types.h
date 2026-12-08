@@ -42,11 +42,24 @@ typedef struct {
     bool valid;
 } bms_cells_t;
 
+/* Fiziksel NTC sensorlerinden okunan sicakliklar (ara rapor: modul basina en az 2 NTC). */
+typedef struct {
+    float t_c[BMS_NTC_MAX_COUNT];
+    uint8_t count;
+    float t_max_c;
+    float t_min_c;
+    uint32_t t_ms;
+    bool valid;
+} bms_temps_t;
+
 typedef enum {
     BMS_FAULT_NONE = 0,
     BMS_FAULT_CELL_OV = 1,
     BMS_FAULT_CELL_UV = 2,
     BMS_FAULT_CHARGE_OC = 3,
+    BMS_FAULT_CHARGE_OT = 4,
+    BMS_FAULT_CHARGE_UT = 5,
+    BMS_FAULT_DISCHARGE_OT = 6,
 } bms_fault_t;
 
 typedef enum {

@@ -45,6 +45,7 @@ app.MapPost("/api/bms/measurement-chain", (BmsSettings settings) =>
 app.MapRunEndpoints();
 app.MapFirmwareEndpoints();
 app.MapTimingEndpoints();
+app.MapPackEndpoints();
 app.MapHub<SimulationHub>(SimulationHub.Path);
 
 app.Run();

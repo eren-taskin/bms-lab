@@ -1,7 +1,7 @@
 // Bu dosya Bms.Contracts'tan uretilir; elle degistirme.
 // Yeniden uretmek icin: dotnet run --project tools/Bms.ContractGen
 
-export const SCHEMA_VERSION = '0.3.0'
+export const SCHEMA_VERSION = '0.4.0'
 
 export type ControllerKind = 'Reference' | 'Firmware'
 export const ControllerKindValues = ['Reference', 'Firmware'] as const
@@ -15,8 +15,8 @@ export const FirmwareStateValues = ['Init', 'Ready', 'Fault'] as const
 export type ParameterProvenance = 'Document' | 'DesignProposal' | 'TrainingAssumption' | 'Measured' | 'Fitted'
 export const ParameterProvenanceValues = ['Document', 'DesignProposal', 'TrainingAssumption', 'Measured', 'Fitted'] as const
 
-export type ProtectionFault = 'None' | 'CellOv' | 'CellUv' | 'ChargeOc'
-export const ProtectionFaultValues = ['None', 'CellOv', 'CellUv', 'ChargeOc'] as const
+export type ProtectionFault = 'None' | 'CellOv' | 'CellUv' | 'ChargeOc' | 'ChargeOt' | 'ChargeUt' | 'DischargeOt'
+export const ProtectionFaultValues = ['None', 'CellOv', 'CellUv', 'ChargeOc', 'ChargeOt', 'ChargeUt', 'DischargeOt'] as const
 
 export type RunEndReason = 'Completed' | 'Stopped'
 export const RunEndReasonValues = ['Completed', 'Stopped'] as const
@@ -132,10 +132,57 @@ export interface MeasurementChainSummary {
 }
 export const MeasurementChainSummaryFields = ['dividerRatio', 'isoAmpInputMax_V', 'packFullScale_V', 'adcLsb_V', 'packLsb_V', 'cellLsb_V', 'cellAccuracyTarget_V', 'currentOffset_V', 'currentSensitivity_VperA', 'currentLsb_A', 'currentRange_A', 'currentAccuracyTarget_A', 'voltageTable'] as const
 
+export interface ModuleLayout {
+  index: number
+  name: string
+  seriesCount: number
+  parallelCount: number
+  firstSeriesGroup: number
+  firstCellIndex: number
+  cellCount: number
+  slaveAfeFinalized: boolean
+}
+export const ModuleLayoutFields = ['index', 'name', 'seriesCount', 'parallelCount', 'firstSeriesGroup', 'firstCellIndex', 'cellCount', 'slaveAfeFinalized'] as const
+
 export interface NoteRequest {
   text: string
 }
 export const NoteRequestFields = ['text'] as const
+
+export interface NtcPlacement {
+  id: string
+  label: string
+  moduleIndex: number
+  localRow: number
+  parallelCol: number
+}
+export const NtcPlacementFields = ['id', 'label', 'moduleIndex', 'localRow', 'parallelCol'] as const
+
+export interface PackLayout {
+  totalCells: number
+  seriesCount: number
+  parallelCount: number
+  minNtcPerModule: number
+  chargeTempMin_C: number
+  chargeTempMax_C: number
+  dischargeTempMax_C: number
+  modules: ModuleLayout[]
+  defaultNtcPlacements: NtcPlacement[]
+  edgeOnlyNtcPlacements: NtcPlacement[]
+  thermalAssumptions: PackThermalAssumptions
+}
+export const PackLayoutFields = ['totalCells', 'seriesCount', 'parallelCount', 'minNtcPerModule', 'chargeTempMin_C', 'chargeTempMax_C', 'dischargeTempMax_C', 'modules', 'defaultNtcPlacements', 'edgeOnlyNtcPlacements', 'thermalAssumptions'] as const
+
+export interface PackThermalAssumptions {
+  cellThermalCap_JperK: number
+  cellToCellConductance_WperK: number
+  ambientBaseConductance_WperK: number
+  ambientEdgeConductance_WperK: number
+  cellThermalExtraResistance_Ohm: number
+  ntcTimeConstant_s: number
+  sourceNote: string
+}
+export const PackThermalAssumptionsFields = ['cellThermalCap_JperK', 'cellToCellConductance_WperK', 'ambientBaseConductance_WperK', 'ambientEdgeConductance_WperK', 'cellThermalExtraResistance_Ohm', 'ntcTimeConstant_s', 'sourceNote'] as const
 
 export interface ParameterValue {
   name: string
@@ -184,8 +231,9 @@ export interface RunRequest {
   settings: BmsSettings | null
   controller: ControllerKind
   sil: SilOptions | null
+  ntcPlacements: NtcPlacement[] | null
 }
-export const RunRequestFields = ['presetId', 'speed', 'settings', 'controller', 'sil'] as const
+export const RunRequestFields = ['presetId', 'speed', 'settings', 'controller', 'sil', 'ntcPlacements'] as const
 
 export interface ScenarioSummary {
   id: string
@@ -233,8 +281,21 @@ export interface TelemetryFrame {
   measured: MeasuredValues | null
   protection: ProtectionStatus | null
   firmware: FirmwareValues | null
+  thermal: ThermalValues | null
 }
-export const TelemetryFrameFields = ['schemaVersion', 'sessionId', 'source', 'seq', 't_s', 'packVoltage_V', 'packCurrent_A', 'packSoc', 'groupVoltages_V', 'measured', 'protection', 'firmware'] as const
+export const TelemetryFrameFields = ['schemaVersion', 'sessionId', 'source', 'seq', 't_s', 'packVoltage_V', 'packCurrent_A', 'packSoc', 'groupVoltages_V', 'measured', 'protection', 'firmware', 'thermal'] as const
+
+export interface ThermalValues {
+  trueMax_C: number
+  trueMin_C: number
+  hottestCellIndex: number
+  ntcMax_C: number
+  ntcMin_C: number
+  maxDelta_C: number
+  ntcTemperatures_C: number[]
+  cellTemperatures_C: number[]
+}
+export const ThermalValuesFields = ['trueMax_C', 'trueMin_C', 'hottestCellIndex', 'ntcMax_C', 'ntcMin_C', 'maxDelta_C', 'ntcTemperatures_C', 'cellTemperatures_C'] as const
 
 export interface TimingDefaults {
   request: TimingRequest

@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import type { BmsSettings, ControllerKind, ProtectionStatus, ScenarioSummary, SilOptions } from '../contracts/generated'
+import type {
+  BmsSettings,
+  ControllerKind,
+  NtcPlacement,
+  ProtectionStatus,
+  ScenarioSummary,
+  SilOptions,
+  TelemetryFrame,
+} from '../contracts/generated'
 import { silDefaults } from '../code/firmwareClient'
 import { useFirmware } from '../code/firmwareStore'
 import { BmsSettingsPanel } from '../bms/BmsSettingsPanel'
@@ -13,6 +21,12 @@ type RunState = 'idle' | 'running' | 'done' | 'error'
 const SPEEDS = [1, 5, 20]
 
 interface Props {
+  /** Sol panelden gelen fiziksel NTC yerlesimleri (null ise sunucu varsayilani). */
+  ntcPlacements?: NtcPlacement[] | null
+  /** Her yeni cerceve geldiginde sol fiziksel paket panelini gunceller. */
+  onFrame?: (frame: TelemetryFrame | null) => void
+  /** Kosu baslayinca / bitince bildirilir (NTC suruklemeyi kilitlemek icin). */
+  onRunningChange?: (running: boolean) => void
   /** Kosu bitince ya da durdurulunca cagrilir; sunucu kosuyu gunluge yazmistir. */
   onRunEnded?: () => void
 }
@@ -21,7 +35,7 @@ interface Props {
  * Canli kosu. Kontrolcu: C# referans (SIM) ya da kullanicinin firmware'i (SIL); SIL'de kod panelindeki
  * C kodu derlenir ve kontaktoru o yonetir.
  */
-export function LiveRunPage({ onRunEnded }: Props) {
+export function LiveRunPage({ ntcPlacements, onFrame, onRunningChange, onRunEnded }: Props) {
   const fw = useFirmware()
   const [controller, setController] = useState<ControllerKind>('Reference')
   const [sil, setSil] = useState<SilOptions | null>(null)
@@ -65,29 +79,37 @@ export function LiveRunPage({ onRunEnded }: Props) {
   async function run() {
     await stopRef.current?.()
     setBuffer(emptyBuffer())
+    onFrame?.(null)
     setMessage(null)
     if (settings) setRunLimits({ cellOv_V: settings.cellOvTrip_V, cellUv_V: settings.cellUvTrip_V })
     setState('running')
+    onRunningChange?.(true)
     try {
       if (controller === 'Firmware') {
         const build = await fw.build()
         if (!build.ok) {
           setState('error')
+          onRunningChange?.(false)
           setMessage('Firmware derlenemedi; hatalar sağdaki kod panelinde.')
           return
         }
       }
       stopRef.current = await startRun(
-        { presetId, speed, settings, controller, sil },
+        { presetId, speed, settings, controller, sil, ntcPlacements: ntcPlacements ?? null },
         {
-          onFrame: (f) => setBuffer((b) => appendFrame(b, f)),
+          onFrame: (f) => {
+            setBuffer((b) => appendFrame(b, f))
+            onFrame?.(f)
+          },
           onComplete: () => {
             setState('done')
+            onRunningChange?.(false)
             onRunEnded?.()
             if (controller === 'Firmware') void fw.refreshRunLog()
           },
           onError: (m) => {
             setState('error')
+            onRunningChange?.(false)
             setMessage(m)
             if (controller === 'Firmware') void fw.refreshRunLog()
           },
@@ -95,6 +117,7 @@ export function LiveRunPage({ onRunEnded }: Props) {
       )
     } catch (e) {
       setState('error')
+      onRunningChange?.(false)
       setMessage(e instanceof Error ? e.message : String(e))
     }
   }
@@ -103,6 +126,7 @@ export function LiveRunPage({ onRunEnded }: Props) {
     await stopRef.current?.()
     stopRef.current = null
     setState('idle')
+    onRunningChange?.(false)
     // Sunucu durdurulan kosuyu baglanti kapaninca yazar; listeyi biraz sonra yenile.
     setTimeout(() => onRunEnded?.(), 300)
   }
@@ -187,23 +211,29 @@ const FAULT_LABEL: Record<string, string> = {
   CellOv: 'aşırı gerilim (OV)',
   CellUv: 'düşük gerilim (UV)',
   ChargeOc: 'şarjda aşırı akım',
+  ChargeOt: 'şarjda aşırı sıcaklık (OT ≥ 45 °C)',
+  ChargeUt: 'şarjda düşük sıcaklık (UT < 0 °C)',
+  DischargeOt: 'deşarjda aşırı sıcaklık (OT ≥ 60 °C)',
 }
 
-const ms = (s: number) => `${Math.round(s * 1000)} ms`
+const formatLatency = (s: number) => (s < 1 ? `${Math.round(s * 1000)} ms` : `${s.toFixed(2)} s`)
 
-/** Yazilim korumasinin anlik durumu ve algilama gecikmesi (Tablo 2 hedefi <= 100 ms). */
+/** Yazilim korumasinin anlik durumu ve algilama gecikmesi (Tablo 2 hedefi <= 100 ms; termal koruma NTC konumuna baglidir). */
 export function ProtectionLine({ status }: { status: ProtectionStatus | null }) {
   if (!status) return null
   const latency = status.tripAt_s !== null && status.conditionAt_s !== null ? status.tripAt_s - status.conditionAt_s : null
+  const isThermal = status.fault === 'ChargeOt' || status.fault === 'ChargeUt' || status.fault === 'DischargeOt'
   return (
     <p className="protection-line" role="status">
       <span className={`badge ${status.contactorClosed ? '' : 'badge-open'}`}>
         Kontaktör {status.contactorClosed ? 'kapalı' : 'açık'}
       </span>{' '}
-      Yazılım koruması {status.enabled ? 'açık' : 'kapalı'} · hata: {FAULT_LABEL[status.fault]}
-      {status.conditionAt_s !== null && ` · eşik aşıldı t = ${status.conditionAt_s.toFixed(2)} s`}
+      Yazılım koruması {status.enabled ? 'açık' : 'kapalı'} · hata: {FAULT_LABEL[status.fault] ?? status.fault}
+      {status.conditionAt_s !== null && ` · gerçek eşik aşımı t = ${status.conditionAt_s.toFixed(2)} s`}
       {status.tripAt_s !== null && ` · açma t = ${status.tripAt_s.toFixed(2)} s`}
-      {latency !== null && ` · algılama gecikmesi ${ms(latency)} (Tablo 2 hedefi: hata → güvenli durum ≤ 100 ms)`}
+      {latency !== null &&
+        ` · algılama gecikmesi ${formatLatency(latency)}${isThermal ? ' (NTC yerleşimi + ısıl gecikme)' : ' (Tablo 2 hedefi: hata → güvenli durum ≤ 100 ms)'}`}
+      {status.enabled && status.conditionAt_s !== null && status.tripAt_s === null && ' · gerçek hücre eşiği aştı ancak NTC henüz algılamadı (kör nokta!)'}
       {!status.enabled && status.conditionAt_s !== null && ' · koruma kapalı olduğu için kontaktör açılmadı'}
     </p>
   )

@@ -18,7 +18,8 @@ public sealed record TelemetryFrame(
     IReadOnlyList<double> GroupVoltages_V,
     MeasuredValues? Measured = null,
     ProtectionStatus? Protection = null,
-    FirmwareValues? Firmware = null);
+    FirmwareValues? Firmware = null,
+    ThermalValues? Thermal = null);
 
 /// <summary>
 /// Master kartin ADC'sinin gordugu degerler (ara rapor olcum zinciri). Kod ham ADC degeri,
@@ -42,6 +43,9 @@ public enum ProtectionFault
     CellOv,
     CellUv,
     ChargeOc,
+    ChargeOt,
+    ChargeUt,
+    DischargeOt,
 }
 
 /// <summary>

@@ -19,7 +19,13 @@ public sealed class BmsConfiguration
         Pack = pack;
         Settings = settings;
         Chain = new MeasurementChain(pack);
-        Limits = new ProtectionLimits(settings.CellOvTrip_V, settings.CellUvTrip_V, settings.ChargeOcTrip_A);
+        Limits = new ProtectionLimits(
+            settings.CellOvTrip_V,
+            settings.CellUvTrip_V,
+            settings.ChargeOcTrip_A,
+            pack.Parameters.Value(ParameterNames.ChargeTempMin_C),
+            pack.Parameters.Value(ParameterNames.ChargeTempMax_C),
+            pack.Parameters.Value(ParameterNames.DischargeTempMax_C));
     }
 
     public PackDefinition Pack { get; }

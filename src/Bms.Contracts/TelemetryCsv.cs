@@ -24,13 +24,23 @@ public static class TelemetryCsv
         "fw_state", "fw_block_seq", "fw_i_min_A", "fw_i_max_A", "fw_i_ripple_rms_A", "fw_soc",
     ];
 
+    private static readonly string[] ThermalColumns =
+    [
+        "temp_true_max_C", "temp_true_min_C", "temp_hottest_cell",
+        "temp_ntc_max_C", "temp_ntc_min_C", "temp_delta_C",
+    ];
+
     public static string Write(TelemetryRecording recording)
     {
         var sb = new StringBuilder();
         var first = recording.Frames.Count > 0 ? recording.Frames[0] : null;
         var groupCount = first?.GroupVoltages_V.Count ?? 0;
+        var firstThermal = recording.Frames.FirstOrDefault(f => f.Thermal is not null)?.Thermal;
+        var hasThermal = firstThermal is not null;
+        var ntcCount = firstThermal?.NtcTemperatures_C.Count ?? 0;
+        var cellCount = firstThermal?.CellTemperatures_C.Count ?? 0;
         var firmware = recording.Frames.Any(f => f.Firmware is not null);
-        var extended = firmware || recording.Frames.Any(f => f.Measured is not null || f.Protection is not null);
+        var extended = firmware || hasThermal || recording.Frames.Any(f => f.Measured is not null || f.Protection is not null);
 
         sb.Append(string.Join(',', Fixed));
         if (extended)
@@ -43,9 +53,24 @@ public static class TelemetryCsv
             sb.Append(',').Append(string.Join(',', FirmwareColumns));
         }
 
+        if (hasThermal)
+        {
+            sb.Append(',').Append(string.Join(',', ThermalColumns));
+        }
+
         for (var i = 1; i <= groupCount; i++)
         {
             sb.Append(CultureInfo.InvariantCulture, $",v{i:00}_V");
+        }
+
+        for (var i = 1; i <= ntcCount; i++)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $",ntc{i:00}_C");
+        }
+
+        for (var i = 1; i <= cellCount; i++)
+        {
+            sb.Append(CultureInfo.InvariantCulture, $",t{i:000}_C");
         }
 
         sb.Append('\n');
@@ -72,9 +97,31 @@ public static class TelemetryCsv
                     $"{w.State},{w.BlockSeq},{w.CurrentMin_A:R},{w.CurrentMax_A:R},{w.CurrentRippleRms_A:R},{w.Soc:R}"));
             }
 
+            if (hasThermal)
+            {
+                var th = f.Thermal;
+                sb.Append(',').Append(th is null ? ",,,,," : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{th.TrueMax_C:R},{th.TrueMin_C:R},{th.HottestCellIndex},{th.NtcMax_C:R},{th.NtcMin_C:R},{th.MaxDelta_C:R}"));
+            }
+
             foreach (var v in f.GroupVoltages_V)
             {
                 sb.Append(CultureInfo.InvariantCulture, $",{v:R}");
+            }
+
+            if (hasThermal)
+            {
+                var th = f.Thermal;
+                for (var i = 0; i < ntcCount; i++)
+                {
+                    sb.Append(th is null ? "," : string.Create(CultureInfo.InvariantCulture, $",{th.NtcTemperatures_C[i]:R}"));
+                }
+
+                for (var i = 0; i < cellCount; i++)
+                {
+                    sb.Append(th is null ? "," : string.Create(CultureInfo.InvariantCulture, $",{th.CellTemperatures_C[i]:R}"));
+                }
             }
 
             sb.Append('\n');
@@ -101,8 +148,49 @@ public static class TelemetryCsv
         var fwStart = Fixed.Length + Extended.Length;
         var hasFirmware = extended && header.Length >= fwStart + FirmwareColumns.Length &&
             header.AsSpan(fwStart, FirmwareColumns.Length).SequenceEqual(FirmwareColumns);
-        var groupStart = Fixed.Length + (extended ? Extended.Length : 0) + (hasFirmware ? FirmwareColumns.Length : 0);
-        var groupCount = header.Length - groupStart;
+        var thermalStart = Fixed.Length + (extended ? Extended.Length : 0) + (hasFirmware ? FirmwareColumns.Length : 0);
+        var hasThermal = extended && header.Length >= thermalStart + ThermalColumns.Length &&
+            header.AsSpan(thermalStart, ThermalColumns.Length).SequenceEqual(ThermalColumns);
+        var arrayStart = thermalStart + (hasThermal ? ThermalColumns.Length : 0);
+
+        var groupStart = arrayStart;
+        var groupCount = 0;
+        var ntcStart = arrayStart;
+        var ntcCount = 0;
+        var cellStart = arrayStart;
+        var cellCount = 0;
+        if (!hasThermal)
+        {
+            groupCount = header.Length - groupStart;
+        }
+        else
+        {
+            var idx = arrayStart;
+            while (idx < header.Length && header[idx].StartsWith('v') && header[idx].EndsWith("_V", StringComparison.Ordinal))
+            {
+                idx++;
+            }
+
+            groupCount = idx - groupStart;
+            ntcStart = idx;
+            while (idx < header.Length && header[idx].StartsWith("ntc", StringComparison.Ordinal) && header[idx].EndsWith("_C", StringComparison.Ordinal))
+            {
+                idx++;
+            }
+
+            ntcCount = idx - ntcStart;
+            cellStart = idx;
+            while (idx < header.Length && header[idx].StartsWith('t') && header[idx].EndsWith("_C", StringComparison.Ordinal))
+            {
+                idx++;
+            }
+
+            cellCount = idx - cellStart;
+            if (idx != header.Length)
+            {
+                throw new FormatException($"CSV basliginda beklenmeyen sutun: '{header[idx]}'.");
+            }
+        }
 
         TelemetryRecording? recording = null;
         for (var row = 1; row < lines.Length; row++)
@@ -172,6 +260,32 @@ public static class TelemetryCsv
                     Number(c[fwStart + 5], line));
             }
 
+            ThermalValues? thermal = null;
+            if (hasThermal && c[thermalStart] != string.Empty)
+            {
+                var ntcTemps = new double[ntcCount];
+                for (var k = 0; k < ntcCount; k++)
+                {
+                    ntcTemps[k] = Number(c[ntcStart + k], line);
+                }
+
+                var cellTemps = new double[cellCount];
+                for (var k = 0; k < cellCount; k++)
+                {
+                    cellTemps[k] = Number(c[cellStart + k], line);
+                }
+
+                thermal = new ThermalValues(
+                    Number(c[thermalStart], line),
+                    Number(c[thermalStart + 1], line),
+                    Int(c[thermalStart + 2], line),
+                    Number(c[thermalStart + 3], line),
+                    Number(c[thermalStart + 4], line),
+                    Number(c[thermalStart + 5], line),
+                    ntcTemps,
+                    cellTemps);
+            }
+
             recording ??= new TelemetryRecording(sessionId, source);
             try
             {
@@ -187,7 +301,8 @@ public static class TelemetryCsv
                     groups,
                     measured,
                     protection,
-                    fwValues));
+                    fwValues,
+                    thermal));
             }
             catch (InvalidOperationException ex)
             {

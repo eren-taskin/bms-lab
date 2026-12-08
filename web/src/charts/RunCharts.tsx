@@ -20,9 +20,12 @@ const min = (xs: readonly number[]) => xs.reduce((a, b) => Math.min(a, b), Infin
  */
 export function RunCharts({ frames, xMax, exportName, limits }: Props) {
   const hasMeasurement = frames.some((f) => f.measured)
+  const thermalFrames = frames.filter((f) => f.thermal)
   const tripAt = frames.at(-1)?.protection?.tripAt_s ?? null
   const marker = tripAt === null ? undefined : { t: tripAt, label: 'kontaktör açıldı' }
   const measured = frames.filter((f) => f.measured)
+  const chargingRun = frames.some((f) => f.packCurrent_A < -0.5)
+  const tempRef = chargingRun ? { value: 45, label: 'Şarj OT 45 °C' } : { value: 60, label: 'Deşarj OT 60 °C' }
 
   return (
     <>
@@ -72,6 +75,40 @@ export function RunCharts({ frames, xMax, exportName, limits }: Props) {
         </>
       )}
 
+      {thermalFrames.length > 0 && (
+        <>
+          <LineChart
+            title="En yüksek gerçek hücre sıcaklığı (lab varsayımı termal ağ)"
+            unit="°C"
+            points={series(thermalFrames, (f) => f.thermal!.trueMax_C)}
+            xMax={xMax}
+            digits={2}
+            exportName={exportName}
+            reference={tempRef}
+            marker={marker}
+          />
+          <LineChart
+            title="En yüksek NTC ölçüm sıcaklığı (kontrolcüye gider)"
+            unit="°C"
+            points={series(thermalFrames, (f) => f.thermal!.ntcMax_C)}
+            xMax={xMax}
+            digits={2}
+            exportName={exportName}
+            reference={tempRef}
+            marker={marker}
+          />
+          <LineChart
+            title="Sıcaklık kör nokta farkı (gerçek maks − NTC maks)"
+            unit="°C"
+            points={series(thermalFrames, (f) => f.thermal!.maxDelta_C)}
+            xMax={xMax}
+            digits={2}
+            exportName={exportName}
+            marker={marker}
+          />
+        </>
+      )}
+
       {frames.some((f) => f.firmware) && (
         <>
           <LineChart
@@ -111,6 +148,8 @@ export function RunCharts({ frames, xMax, exportName, limits }: Props) {
               <th>SOC (%)</th>
               <th>V ölçülen</th>
               <th>I ölçülen</th>
+              <th>T gerçek</th>
+              <th>T NTC</th>
               <th>Kontaktör</th>
             </tr>
           </thead>
@@ -124,6 +163,8 @@ export function RunCharts({ frames, xMax, exportName, limits }: Props) {
                 <td>{(f.packSoc * 100).toFixed(4)}</td>
                 <td>{f.measured ? f.measured.packVoltage_V.toFixed(3) : '—'}</td>
                 <td>{f.measured ? f.measured.packCurrent_A.toFixed(3) : '—'}</td>
+                <td>{f.thermal ? `${f.thermal.trueMax_C.toFixed(1)} °C` : '—'}</td>
+                <td>{f.thermal ? `${f.thermal.ntcMax_C.toFixed(1)} °C` : '—'}</td>
                 <td>{f.protection ? (f.protection.contactorClosed ? 'kapalı' : 'açık') : '—'}</td>
               </tr>
             ))}

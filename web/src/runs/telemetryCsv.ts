@@ -10,6 +10,7 @@ import {
   type ProtectionFault,
   type ProtectionStatus,
   type TelemetryFrame,
+  type ThermalValues,
 } from '../contracts/generated'
 
 const FIXED = ['seq', 't_s', 'source', 'pack_voltage_V', 'pack_current_A', 'pack_soc']
@@ -29,6 +30,7 @@ const EXTENDED = [
 ]
 
 const FIRMWARE = ['fw_state', 'fw_block_seq', 'fw_i_min_A', 'fw_i_max_A', 'fw_i_ripple_rms_A', 'fw_soc']
+const THERMAL = ['temp_true_max_C', 'temp_true_min_C', 'temp_hottest_cell', 'temp_ntc_max_C', 'temp_ntc_min_C', 'temp_delta_C']
 
 /**
  * Sunucunun disa aktardigi telemetri CSV'sini okur (C# TelemetryCsv ile ayni bicim).
@@ -44,7 +46,31 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
   const extended = EXTENDED.every((h, i) => header[FIXED.length + i] === h)
   const fwStart = FIXED.length + EXTENDED.length
   const hasFirmware = extended && FIRMWARE.every((h, i) => header[fwStart + i] === h)
-  const groupStart = FIXED.length + (extended ? EXTENDED.length : 0) + (hasFirmware ? FIRMWARE.length : 0)
+  const thermalStart = FIXED.length + (extended ? EXTENDED.length : 0) + (hasFirmware ? FIRMWARE.length : 0)
+  const hasThermal = extended && THERMAL.every((h, i) => header[thermalStart + i] === h)
+  const arrayStart = thermalStart + (hasThermal ? THERMAL.length : 0)
+
+  const groupStart = arrayStart
+  let groupCount = header.length - groupStart
+  let ntcStart = header.length
+  let ntcCount = 0
+  let cellStart = header.length
+  let cellCount = 0
+
+  if (hasThermal) {
+    let idx = arrayStart
+    while (idx < header.length && header[idx].startsWith('v') && header[idx].endsWith('_V')) idx++
+    groupCount = idx - groupStart
+    ntcStart = idx
+    while (idx < header.length && header[idx].startsWith('ntc') && header[idx].endsWith('_C')) idx++
+    ntcCount = idx - ntcStart
+    cellStart = idx
+    while (idx < header.length && header[idx].startsWith('t') && header[idx].endsWith('_C')) idx++
+    cellCount = idx - cellStart
+    if (idx !== header.length) {
+      throw new Error(`CSV başlığında beklenmeyen sütun: '${header[idx]}'.`)
+    }
+  }
   const frames: TelemetryFrame[] = []
 
   for (let row = 1; row < lines.length; row++) {
@@ -109,6 +135,20 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
       }
     }
 
+    let thermal: ThermalValues | null = null
+    if (hasThermal && c[thermalStart] !== '') {
+      thermal = {
+        trueMax_C: num(c[thermalStart]),
+        trueMin_C: num(c[thermalStart + 1]),
+        hottestCellIndex: num(c[thermalStart + 2]),
+        ntcMax_C: num(c[thermalStart + 3]),
+        ntcMin_C: num(c[thermalStart + 4]),
+        maxDelta_C: num(c[thermalStart + 5]),
+        ntcTemperatures_C: c.slice(ntcStart, ntcStart + ntcCount).map(num),
+        cellTemperatures_C: c.slice(cellStart, cellStart + cellCount).map(num),
+      }
+    }
+
     const frame: TelemetryFrame = {
       schemaVersion: SCHEMA_VERSION,
       sessionId,
@@ -118,10 +158,11 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
       packVoltage_V: num(c[3]),
       packCurrent_A: num(c[4]),
       packSoc: num(c[5]),
-      groupVoltages_V: c.slice(groupStart).map(num),
+      groupVoltages_V: c.slice(groupStart, groupStart + groupCount).map(num),
       measured,
       protection,
       firmware,
+      thermal,
     }
     const prev = frames.at(-1)
     if (prev) {

@@ -14,7 +14,7 @@
 void bms_protect_init(void);
 
 /* Koruma gorevi her BMS_PROTECT_PERIOD_MS'de cagirir. */
-void bms_protect_step(const bms_meas_t *meas, const bms_cells_t *cells, uint32_t now_ms);
+void bms_protect_step(const bms_meas_t *meas, const bms_cells_t *cells, const bms_temps_t *temps, uint32_t now_ms);
 
 bms_state_t bms_protect_state(void);
 bms_fault_t bms_protect_fault(void);

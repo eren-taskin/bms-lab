@@ -79,6 +79,26 @@ int main(void)
             }
             sil_hal_set_cells(cells);
 
+            /* Istege bagli NTC sicakliklari: ntc_count t1 ... tM */
+            const unsigned long ntc_raw = strtoul(p, &end, 10);
+            if (end != p) {
+                p = end;
+                float ntc[BMS_NTC_MAX_COUNT];
+                uint8_t ntc_n = ntc_raw < BMS_NTC_MAX_COUNT ? (uint8_t)ntc_raw : (uint8_t)BMS_NTC_MAX_COUNT;
+                for (unsigned long k = 0; k < ntc_raw; k++) {
+                    const float t_val = (float)strtod(p, &end);
+                    if (end == p) {
+                        printf("@@BMS ERROR STEP satirinda %lu NTC sicakligi bekleniyordu\n", ntc_raw);
+                        return 2;
+                    }
+                    p = end;
+                    if (k < ntc_n) {
+                        ntc[k] = t_val;
+                    }
+                }
+                sil_hal_set_ntc(ntc, ntc_n);
+            }
+
             /* (1) DMA kesmesi: biten 10 ms'lik blok. t=0'da henuz blok yok. */
             if (t_ms > 0) {
                 sil_adc_emit_block((t_ms - block_ms) / 1000.0, i_last, v_pack);
