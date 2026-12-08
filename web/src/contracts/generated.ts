@@ -21,6 +21,9 @@ export const ProtectionFaultValues = ['None', 'CellOv', 'CellUv', 'ChargeOc'] as
 export type RunEndReason = 'Completed' | 'Stopped'
 export const RunEndReasonValues = ['Completed', 'Stopped'] as const
 
+export type ScheduleMarkKind = 'Release' | 'DeadlineMiss' | 'BlockPublished' | 'BlockTaken' | 'BlockOverwritten'
+export const ScheduleMarkKindValues = ['Release', 'DeadlineMiss', 'BlockPublished', 'BlockTaken', 'BlockOverwritten'] as const
+
 export interface BmsSettings {
   dividerBottom_Ohm: number
   cellOvTrip_V: number
@@ -194,6 +197,20 @@ export interface ScenarioSummary {
 }
 export const ScenarioSummaryFields = ['id', 'name', 'description', 'duration_s', 'dt_s', 'framePeriod_s'] as const
 
+export interface ScheduleMark {
+  name: string
+  t_us: number
+  kind: ScheduleMarkKind
+}
+export const ScheduleMarkFields = ['name', 't_us', 'kind'] as const
+
+export interface ScheduleSegment {
+  name: string
+  start_us: number
+  end_us: number
+}
+export const ScheduleSegmentFields = ['name', 'start_us', 'end_us'] as const
+
 export interface SilOptions {
   rippleAmp_A: number
   rippleHz: number
@@ -218,6 +235,82 @@ export interface TelemetryFrame {
   firmware: FirmwareValues | null
 }
 export const TelemetryFrameFields = ['schemaVersion', 'sessionId', 'source', 'seq', 't_s', 'packVoltage_V', 'packCurrent_A', 'packSoc', 'groupVoltages_V', 'measured', 'protection', 'firmware'] as const
+
+export interface TimingDefaults {
+  request: TimingRequest
+  taskSource: string
+  wcetMeasured: boolean
+  note: string
+}
+export const TimingDefaultsFields = ['request', 'taskSource', 'wcetMeasured', 'note'] as const
+
+export interface TimingIsr {
+  name: string
+  period_us: number
+  wcet_us: number
+  publishesBlock: boolean
+}
+export const TimingIsrFields = ['name', 'period_us', 'wcet_us', 'publishesBlock'] as const
+
+export interface TimingIsrResult {
+  name: string
+  period_us: number
+  wcet_us: number
+  response_us: number | null
+  schedulable: boolean
+  simMaxResponse_us: number
+}
+export const TimingIsrResultFields = ['name', 'period_us', 'wcet_us', 'response_us', 'schedulable', 'simMaxResponse_us'] as const
+
+export interface TimingRequest {
+  tasks: TimingTask[]
+  isrs: TimingIsr[]
+  criticalSection_us: number
+  blockConsumer: string
+  simDuration_s: number
+  windowStart_ms: number
+  windowLength_ms: number
+}
+export const TimingRequestFields = ['tasks', 'isrs', 'criticalSection_us', 'blockConsumer', 'simDuration_s', 'windowStart_ms', 'windowLength_ms'] as const
+
+export interface TimingResult {
+  utilization: number
+  utilizationTarget: number
+  liuLaylandBound: number
+  tasks: TimingTaskResult[]
+  isrs: TimingIsrResult[]
+  segments: ScheduleSegment[]
+  marks: ScheduleMark[]
+  simDuration_s: number
+  blocksPublished: number
+  blocksOverwritten: number
+  firstOverwrite_ms: number | null
+  overwriteInterval_s: number | null
+}
+export const TimingResultFields = ['utilization', 'utilizationTarget', 'liuLaylandBound', 'tasks', 'isrs', 'segments', 'marks', 'simDuration_s', 'blocksPublished', 'blocksOverwritten', 'firstOverwrite_ms', 'overwriteInterval_s'] as const
+
+export interface TimingTask {
+  name: string
+  period_ms: number
+  priority: number
+  wcet_us: number
+  lockHold_us: number
+}
+export const TimingTaskFields = ['name', 'period_ms', 'priority', 'wcet_us', 'lockHold_us'] as const
+
+export interface TimingTaskResult {
+  name: string
+  priority: number
+  period_ms: number
+  wcet_us: number
+  blocking_us: number
+  response_us: number | null
+  schedulable: boolean
+  simMaxResponse_us: number
+  simJobs: number
+  simDeadlineMisses: number
+}
+export const TimingTaskResultFields = ['name', 'priority', 'period_ms', 'wcet_us', 'blocking_us', 'response_us', 'schedulable', 'simMaxResponse_us', 'simJobs', 'simDeadlineMisses'] as const
 
 export interface VoltagePoint {
   label: string
