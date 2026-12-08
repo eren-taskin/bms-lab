@@ -86,4 +86,31 @@ public sealed class FirmwareBuildTests : IDisposable
         Assert.Contains(files, f => f.Path == "sil/sil_main.c" && f.ReadOnly);
         Assert.Contains(files, f => f.Path == "core/bms_params.h" && f.ReadOnly);
     }
+
+    [Fact]
+    [Trait("Req", "EMB-002")]
+    public void TaskReader_ReadsTasksFromFirmware_AndReportsBuildError()
+    {
+        var ok = FirmwareTaskReader.Read(fw.Builder);
+
+        Assert.Null(ok.Error);
+        Assert.NotNull(ok.Tasks);
+        Assert.Equal(["protect", "measure", "soc", "can", "balance"], ok.Tasks.Select(t => t.Name));
+        Assert.Equal([5, 4, 3, 2, 1], ok.Tasks.Select(t => t.Priority));
+
+        fw.Replace("core/bms_tasks.c", "BMS_PROTECT_PERIOD_MS, 5", "BMS_PROTECT_PERIOD_MS, 4");
+        fw.Replace("core/bms_tasks.c", "BMS_MEASURE_PERIOD_MS, 4", "BMS_MEASURE_PERIOD_MS, 5");
+        var swapped = FirmwareTaskReader.Read(fw.Builder);
+
+        Assert.Null(swapped.Error);
+        Assert.Equal(["measure", "protect", "soc", "can", "balance"], swapped.Tasks!.Select(t => t.Name));
+        Assert.Equal([5, 4, 3, 2, 1], swapped.Tasks!.Select(t => t.Priority));
+
+        fw.Replace("core/bms_tasks.c", "bms_task_count =", "bms_task_count");
+        var broken = FirmwareTaskReader.Read(fw.Builder);
+
+        Assert.Null(broken.Tasks);
+        Assert.NotNull(broken.Error);
+        Assert.Contains("core/bms_tasks.c", broken.Error, StringComparison.Ordinal);
+    }
 }

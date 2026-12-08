@@ -80,10 +80,12 @@ Görevde: kilitle paylaşılan veriye yazma, karar verme. Kesme FreeRTOS mutex'i
 (`s_ready_slot = slot`) yayınlar. Görev yuvayı kopyalar. 32 bit hizalı bir atama Cortex-M4'te
 tek komuttur, yarım kalamaz.
 
-**9,999 ms ile 10 ms neden önemli?** Blok 1 µs daha kısa. 10 000 blokta bir (~100 s) iki blok
-tek görev periyoduna düşer; görev yalnız sonuncuyu görür. Yük (A·s) görevde biriktirilseydi o
-blok kaybolurdu. Bu yüzden yük kesmede biriktirilir (`s_charge_as`), görev kritik bölgede alır.
-SIL her tick'te tam bir blok verdiği için bu kaymayı göstermez; Faz 2b'deki zamanlama laboratuvarı gösterecek.
+**9,999 ms ile 10 ms neden önemli?** Blok her periyotta 1 µs öne kayar ve ~100 s'de bir ölçüm
+görevinin başlangıç anını geçer. Görevin başlangıcı titrer (her 20 ms'de önce koruma çalışır), bu
+yüzden geçiş tek bir blokla bitmez: zamanlama simülasyonu örnek sürelerle ~97 s civarında tek bir
+patlamada 15 blok kaybı gösteriyor. Görev kaybolan blokları hiç görmez. Yük (A·s) görevde
+biriktirilseydi bu bloklar da kaybolurdu. Bu yüzden yük kesmede biriktirilir (`s_charge_as`), görev
+kritik bölgede alır. SIL her tick'te tam bir blok verdiği için bunu göstermez; zamanlama laboratuvarı gösterir.
 
 ## Alıştırmalar
 

@@ -38,4 +38,9 @@ extern TIM_HandleTypeDef htim2;
 /* Kalici bellek tasarimi yok; ilk SOC yer tutucusu. Rapor: ilk acilista OCV tablosundan. */
 #define BMS_TARGET_SOC_DEFAULT      0.5f
 
+/* DWT->CYCCNT ile gorev adimi en kotu cevrim olcumu (ders 06). 0 yapilarak kapatilabilir. */
+#ifndef BMS_TIMING_ENABLE
+#define BMS_TIMING_ENABLE           1
+#endif
+
 #endif
