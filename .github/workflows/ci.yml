@@ -36,6 +36,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  firmware-target:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi binutils-arm-none-eabi
+      - uses: actions/cache@v4
+        with:
+          path: .cache/fw-deps
+          key: fw-deps-${{ hashFiles('tools/firmware-target-check.sh') }}
+      - name: core/ ve target/ Cortex-M4 derleme kontrolu (F446RE, F401RE)
+        run: tools/firmware-target-check.sh
+
   traceability:
     runs-on: ubuntu-latest
     steps:

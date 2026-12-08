@@ -12,6 +12,9 @@ public enum DataSource
     /// <summary>Islemcide algoritma testi: sanal batarya, algoritma NUCLEO uzerinde.</summary>
     Pil,
 
+    /// <summary>Yazilim dongude: sanal batarya .NET'te, kullanicinin firmware C kodu bilgisayarda derlenip calisir.</summary>
+    Sil,
+
     /// <summary>Gercek olcum: kartin ADC'si, uygulama yalnizca kaydeder.</summary>
     Meas,
 

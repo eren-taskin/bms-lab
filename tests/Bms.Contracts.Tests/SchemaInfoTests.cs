@@ -16,7 +16,7 @@ public class SchemaInfoTests
     public void DataSource_HasTheFourModesFromThePlan()
     {
         Assert.Equal(
-            ["Sim", "Pil", "Meas", "Replay"],
+            ["Sim", "Pil", "Sil", "Meas", "Replay"],
             Enum.GetNames<DataSource>());
     }
 }

@@ -10,15 +10,23 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 1d.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
-SignalR ile canli grafik, SQLite deney gunlugu ve PNG/CSV/JSON disa aktarma.
-Master kartin olcum zinciri (5 MOhm / 62 kOhm bolucu + AMC3311, 0,33 mOhm sont +
-AMC3302, 12 bit ADC) ve yazilim korumasi (OV 4,22 V, UV 2,50 V, sarj akimi 72 A;
-10 ms olcum, 20 ms koruma) ara rapordaki degerlerle calisir; ayarlar arayuzden
-degistirilip denenebilir. Hucre olcum entegresi raporda secilmedigi icin koruma
-grup gerilimini ideal okur. OCV egrisi ve R0 egitim varsayimidir, P30B olcumu
-degildir. PIL ve MEAS kipleri yok. Seri haberlesme protokolu tanimli degil
-(`docs/protocol.md`).
+**Faz 2a.** SIM ve SIL kipleri var.
+
+- SIM: 35 seri grup Rint modeli + Coulomb SOC, SignalR ile canli grafik, SQLite deney
+  gunlugu ve PNG/CSV/JSON disa aktarma. Master kartin olcum zinciri (5 MOhm / 62 kOhm
+  bolucu + AMC3311, 0,33 mOhm sont + AMC3302, 12 bit ADC) ve yazilim korumasi
+  (OV 4,22 V, UV 2,50 V, sarj akimi 72 A; 10 ms olcum, 20 ms koruma) ara rapordaki
+  degerlerle calisir.
+- SIL: `firmware/core` altindaki C firmware'i (ADC/DMA blok istatistigi, koruma durum
+  makinesi, SOC, rapordaki gorev kumesi) bilgisayarda derlenir ve paket modeliyle kapali
+  dongude kontaktoru surer. Kod arayuzun sagindaki kod panelinden yazilir; derleme
+  hatalari satira baglanir; dersler (`content/lessons`) ayni panelde.
+- Hedef sarmalayici (`firmware/target`): STM32F446RE / F401RE HAL ve FreeRTOS baglantisi.
+  CI'da Cortex-M4 icin derlenir; donanimda denenmedi.
+
+Hucre olcum entegresi ve slave karti raporda secilmedigi icin koruma grup gerilimini ideal
+okur. OCV egrisi ve R0 egitim varsayimidir, P30B olcumu degildir. PIL ve MEAS kipleri yok.
+Seri haberlesme protokolu tanimli degil (`docs/protocol.md`).
 
 ## Yapi
 
@@ -26,19 +34,21 @@ degildir. PIL ve MEAS kipleri yok. Seri haberlesme protokolu tanimli degil
 | --- | --- |
 | `src/Bms.Contracts` | Merkezi veri sozlesmesi |
 | `src/Bms.Core` | Simulasyon cekirdegi (web ve donanimdan bagimsiz) |
+| `src/Bms.Sil` | Firmware calisma alani, C derleyici ve SIL kontrolcusu |
 | `src/Bms.Hardware` | Seri port ve protokol (Faz 3) |
 | `src/Bms.Storage` | Deney kayitlari, notlar, disa aktarma |
 | `src/Bms.Server` | ASP.NET Core: REST + SignalR |
 | `src/Bms.Desktop` | Mac masaustu kabugu (Faz 1f) |
 | `web/` | React + TypeScript arayuzu |
-| `content/` | Deney icerikleri |
-| `firmware/` | NUCLEO iskeletleri (hazir cozum yok) |
+| `content/` | Dersler ve deney icerikleri |
+| `firmware/` | BMS firmware'i: `core` (SIL ve hedef), `sil`, `target` (STM32 + FreeRTOS) |
 | `requirements/` | Gereksinimler ve hedef surum |
 | `tools/trace.py` | Gereksinim-test izlenebilirlik matrisi |
 
 ## Calistirma
 
-Gereksinimler: .NET SDK 10, Node.js 22, Python 3 + PyYAML (izlenebilirlik icin).
+Gereksinimler: .NET SDK 10, Node.js 22, Python 3 + PyYAML (izlenebilirlik icin),
+SIL icin bir C derleyicisi (macOS: `xcode-select --install`).
 
 ```sh
 # Sunucu (http://localhost:5080)
@@ -57,6 +67,9 @@ cd web && npm test
 
 # C# veri sozlesmesi degisince TypeScript tiplerini yeniden uret
 dotnet run --project tools/Bms.ContractGen
+
+# Firmware hedef derleme kontrolu (arm-none-eabi-gcc gerekir)
+tools/firmware-target-check.sh
 
 # Izlenebilirlik matrisi
 python3 tools/trace.py --release "$(cat requirements/current-release)"

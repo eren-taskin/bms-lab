@@ -1,5 +1,8 @@
 import {
   DataSourceValues,
+  FirmwareStateValues,
+  type FirmwareState,
+  type FirmwareValues,
   ProtectionFaultValues,
   SCHEMA_VERSION,
   type DataSource,
@@ -25,6 +28,8 @@ const EXTENDED = [
   'trip_t_s',
 ]
 
+const FIRMWARE = ['fw_state', 'fw_block_seq', 'fw_i_min_A', 'fw_i_max_A', 'fw_i_ripple_rms_A', 'fw_soc']
+
 /**
  * Sunucunun disa aktardigi telemetri CSV'sini okur (C# TelemetryCsv ile ayni bicim).
  * Olcum/koruma sutunlari olan ve olmayan (Faz 1c) iki bicimi de tanir. Kipler karisik,
@@ -37,7 +42,9 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
     throw new Error(`CSV başlığı beklenen biçimde değil: ${FIXED.join(',')},…`)
   }
   const extended = EXTENDED.every((h, i) => header[FIXED.length + i] === h)
-  const groupStart = FIXED.length + (extended ? EXTENDED.length : 0)
+  const fwStart = FIXED.length + EXTENDED.length
+  const hasFirmware = extended && FIRMWARE.every((h, i) => header[fwStart + i] === h)
+  const groupStart = FIXED.length + (extended ? EXTENDED.length : 0) + (hasFirmware ? FIRMWARE.length : 0)
   const frames: TelemetryFrame[] = []
 
   for (let row = 1; row < lines.length; row++) {
@@ -88,6 +95,20 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
       }
     }
 
+    let firmware: FirmwareValues | null = null
+    if (hasFirmware && c[fwStart] !== '') {
+      const state = c[fwStart] as FirmwareState
+      if (!FirmwareStateValues.includes(state)) throw new Error(`Satır ${line}: bilinmeyen firmware durumu '${c[fwStart]}'.`)
+      firmware = {
+        state,
+        blockSeq: num(c[fwStart + 1]),
+        currentMin_A: num(c[fwStart + 2]),
+        currentMax_A: num(c[fwStart + 3]),
+        currentRippleRms_A: num(c[fwStart + 4]),
+        soc: num(c[fwStart + 5]),
+      }
+    }
+
     const frame: TelemetryFrame = {
       schemaVersion: SCHEMA_VERSION,
       sessionId,
@@ -100,6 +121,7 @@ export function parseTelemetryCsv(text: string, sessionId: string): TelemetryFra
       groupVoltages_V: c.slice(groupStart).map(num),
       measured,
       protection,
+      firmware,
     }
     const prev = frames.at(-1)
     if (prev) {

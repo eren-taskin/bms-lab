@@ -17,7 +17,8 @@ public sealed record TelemetryFrame(
     double PackSoc,
     IReadOnlyList<double> GroupVoltages_V,
     MeasuredValues? Measured = null,
-    ProtectionStatus? Protection = null);
+    ProtectionStatus? Protection = null,
+    FirmwareValues? Firmware = null);
 
 /// <summary>
 /// Master kartin ADC'sinin gordugu degerler (ara rapor olcum zinciri). Kod ham ADC degeri,
@@ -54,3 +55,25 @@ public sealed record ProtectionStatus(
     ProtectionFault Fault,
     double? ConditionAt_s,
     double? TripAt_s);
+
+/// <summary>Firmware'in kendi durumu.</summary>
+[TsExport]
+public enum FirmwareState
+{
+    Init,
+    Ready,
+    Fault,
+}
+
+/// <summary>
+/// SIL kosusunda kullanicinin firmware'inin hesapladigi degerler (bms_block_t ve SOC).
+/// Measured alani da firmware'in gordugu ortalama akim ve gerilimi tasir.
+/// </summary>
+[TsExport]
+public sealed record FirmwareValues(
+    FirmwareState State,
+    long BlockSeq,
+    double CurrentMin_A,
+    double CurrentMax_A,
+    double CurrentRippleRms_A,
+    double Soc);

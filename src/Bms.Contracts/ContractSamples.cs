@@ -67,6 +67,7 @@ public static class ContractSamples
             PackSoc = 0.1 + 0.2,
             GroupVoltages_V = [3.6889, 3.68905],
             Protection = new ProtectionStatus(true, false, ProtectionFault.ChargeOc, 0.09, 0.1),
+            Firmware = new FirmwareValues(FirmwareState.Fault, 10, -38.5, -34.5, 1.414, 0.30000000000000004),
         });
         return rec;
     }

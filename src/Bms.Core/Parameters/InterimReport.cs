@@ -14,6 +14,8 @@ public static class InterimReport
     public const string VoltageSection = "Ara rapor (30.11.2026), Paket gerilimi olcumu";
     public const string CurrentSection = "Ara rapor (30.11.2026), Paket akimi olcumu";
     public const string Purpose = "Ara rapor (30.11.2026), Calismanin amac ve onemi";
+    public const string Embedded = "Ara rapor (30.11.2026), Gomulu yazilim ve olcum altyapisi";
+    public const string WorkPackage12 = "Ara rapor (30.11.2026), IP12 FreeRTOS gorev yapisi";
 
     public static IReadOnlyList<ParameterValue> Parameters { get; } =
     [
@@ -41,6 +43,11 @@ public static class InterimReport
         Doc(ParameterNames.FaultToSafeMax_s, 0.100, "s", Table2, "Hata algilamadan guvenli duruma"),
         Doc(ParameterNames.CellAccuracyTarget_V, 0.005, "V", Table2, "Hucre gerilimi <= +-5 mV"),
         Doc(ParameterNames.CurrentAccuracyTarget_Fraction, 0.01, "1", Table2, "Paket akimi <= %1 (+-122 A tam olcek)"),
+        Doc(ParameterNames.AdcSampleRate_Hz, 272_700, "Hz", Embedded, "Timer tetiklemeli, yaklasik 272,7 kSPS; akim kanali ~48 kHz bant genisligi"),
+        Doc(ParameterNames.AdcBlockSamples, 2727, "1", Embedded, "Yaklasik 10 ms'lik DMA blogu"),
+        Doc(ParameterNames.SocPeriod_s, 0.100, "s", WorkPackage12),
+        Doc(ParameterNames.CanPeriod_s, 0.100, "s", WorkPackage12),
+        Doc(ParameterNames.BalancePeriod_s, 1.0, "s", WorkPackage12, "Dengeleme/kayit gorevi"),
     ];
 
     private static ParameterValue Doc(string name, double value, string unit, string source, string? note = null) =>

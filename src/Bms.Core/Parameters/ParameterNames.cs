@@ -28,4 +28,9 @@ public static class ParameterNames
     public const string FaultToSafeMax_s = "FaultToSafeMax_s";
     public const string CellAccuracyTarget_V = "CellAccuracyTarget_V";
     public const string CurrentAccuracyTarget_Fraction = "CurrentAccuracyTarget_Fraction";
+    public const string AdcSampleRate_Hz = "AdcSampleRate_Hz";
+    public const string AdcBlockSamples = "AdcBlockSamples";
+    public const string SocPeriod_s = "SocPeriod_s";
+    public const string CanPeriod_s = "CanPeriod_s";
+    public const string BalancePeriod_s = "BalancePeriod_s";
 }

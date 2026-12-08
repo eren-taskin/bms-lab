@@ -1,7 +1,8 @@
 using Bms.Contracts;
+using Bms.Core.Firmware;
 
 // Kullanim: depo kokunden `dotnet run --project tools/Bms.ContractGen`
-// TypeScript tiplerini ve sozlesme orneklerini (fixture) yeniden uretir.
+// TypeScript tiplerini, sozlesme orneklerini (fixture) ve firmware parametre basligini yeniden uretir.
 var root = Directory.GetCurrentDirectory();
 while (!File.Exists(Path.Combine(root, "BmsLab.sln")))
 {
@@ -10,6 +11,7 @@ while (!File.Exists(Path.Combine(root, "BmsLab.sln")))
 }
 
 Write(TypeScriptGenerator.OutputPath, TypeScriptGenerator.Generate());
+Write(FirmwareParamsHeader.OutputPath, FirmwareParamsHeader.Generate());
 foreach (var (name, json) in ContractSamples.Fixtures())
 {
     Write(Path.Combine(ContractSamples.FixtureDirectory, name), json);

@@ -1,6 +1,6 @@
 [
   {
-    "schemaVersion": "0.2.0",
+    "schemaVersion": "0.3.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 0,
@@ -27,10 +27,11 @@
       "fault": "None",
       "conditionAt_s": null,
       "tripAt_s": null
-    }
+    },
+    "firmware": null
   },
   {
-    "schemaVersion": "0.2.0",
+    "schemaVersion": "0.3.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 1,
@@ -57,10 +58,11 @@
       "fault": "None",
       "conditionAt_s": null,
       "tripAt_s": null
-    }
+    },
+    "firmware": null
   },
   {
-    "schemaVersion": "0.2.0",
+    "schemaVersion": "0.3.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 2,
@@ -87,6 +89,14 @@
       "fault": "ChargeOc",
       "conditionAt_s": 0.09,
       "tripAt_s": 0.1
+    },
+    "firmware": {
+      "state": "Fault",
+      "blockSeq": 10,
+      "currentMin_A": -38.5,
+      "currentMax_A": -34.5,
+      "currentRippleRms_A": 1.414,
+      "soc": 0.30000000000000004
     }
   }
 ]

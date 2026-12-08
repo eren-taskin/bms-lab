@@ -22,7 +22,7 @@ public static class RunConfiguration
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static string ToJson(BmsConfiguration config, OcvCurve ocv, ScenarioPreset preset)
+    public static string ToJson(BmsConfiguration config, OcvCurve ocv, ScenarioPreset preset, object? controller = null)
     {
         var s = preset.Scenario;
         var document = new
@@ -30,6 +30,7 @@ public static class RunConfiguration
             SchemaVersion = SchemaInfo.Version,
             Model = ModelDescription,
             BmsSettings = config.Settings,
+            Controller = controller ?? new { Kind = ControllerKind.Reference },
             MeasurementChain = config.Chain.Summary(),
             Parameters = config.Pack.Parameters.All.OrderBy(p => p.Name, StringComparer.Ordinal),
             OcvCurve = new { ocv.Soc, ocv.Voltage_V, ocv.Provenance, ocv.SourceRef },

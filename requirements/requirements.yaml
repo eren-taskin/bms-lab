@@ -15,8 +15,8 @@ requirements:
     release: v0.0
     verification: ci
   - id: INF-002
-    title: Veri sozlesmesi surum bilgisi ve dort calisma kipini (SIM, PIL, MEAS, REPLAY) tanimlar
-    criterion: SchemaInfo.Version anlamsal surum; DataSource dort deger
+    title: Veri sozlesmesi surum bilgisi ve calisma kiplerini (SIM, PIL, SIL, MEAS, REPLAY) tanimlar
+    criterion: SchemaInfo.Version anlamsal surum; DataSource bes deger
     release: v0.0
     verification: test
   - id: INF-003
@@ -121,6 +121,31 @@ requirements:
     criterion: Otomatik gecis yok
     release: v0.1
     verification: test
+  - id: EMB-004
+    title: Firmware parametre basligi ara rapordan uretilir
+    criterion: core/bms_params.h her BMS_REPORT_ sabitini kaynagiyla tasir; depodaki dosya uretecin ciktisiyla birebir ayni (elle degistirilmez)
+    release: v0.1
+    verification: test
+  - id: EMB-005
+    title: Kullanicinin C firmware'i SIL kipinde paket modeliyle kapali dongude calisir
+    criterion: core/ ve sil/ derlenir; derleme hatalari dosya:satir ile doner; kontaktor firmware'den gelir; OV/UV/sarj OC trip'i <= 100 ms; cokme ve 2 s cevapsizlik algilanir; sil/ ve uretilen baslik yazilamaz
+    release: v0.1
+    verification: test
+  - id: EMB-006
+    title: Firmware blok istatistigi ve SOC sayimi dogrulanir
+    criterion: 2727 orneklik blokta ortalama, min, maks ve dalgalanma RMS (tepe/kok 2, +-%2); VDDA degisince akim ofseti oranli kalir; firmware SOC modeli +-2e-4 icinde izler
+    release: v0.1
+    verification: test
+  - id: EMB-007
+    title: Dersler kod panelinde ilgili firmware dosyalarina baglidir
+    criterion: content/lessons altindaki her ders baslik ve en az bir mevcut firmware dosyasi listeler
+    release: v0.1
+    verification: test
+  - id: EMB-008
+    title: Hedef sarmalayici STM32F446RE ve F401RE icin derlenir
+    criterion: core/ ve target/ resmi ST HAL, CMSIS ve FreeRTOS basliklarina karsi Cortex-M4 (fpv4-sp-d16, hard float) icin -Werror -Wdouble-promotion ile derlenir; donanimda calistirma ayri dogrulanir (PIL)
+    release: v0.1
+    verification: ci
   - id: HW-001
     title: NUCLEO USB seri portu listelenir ve acilir
     criterion: Mac'te /dev/cu.usbmodem* gorunur; kopma algilanir

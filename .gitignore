@@ -20,3 +20,6 @@ data/
 
 # Uretilen
 traceability.md
+
+# Firmware hedef derleme kontrolu bagimliliklari (tools/firmware-target-check.sh)
+.cache/
