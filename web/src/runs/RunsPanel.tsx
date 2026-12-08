@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
 import type { RunNote, RunRecord, TelemetryFrame } from '../contracts/generated'
 import { RunCharts } from '../charts/RunCharts'
+import { ProtectionLine } from '../live/LiveRunPage'
 import { addNote, csvUrl, getFrames, listNotes, listRuns, parametersUrl, runFileBase } from './journalClient'
 import { parseTelemetryCsv } from './telemetryCsv'
 
@@ -138,6 +139,7 @@ export function RunsPanel({ refreshKey }: Props) {
               Parametreler (JSON)
             </a>
           </div>
+          <ProtectionLine status={frames.at(-1)?.protection ?? null} />
           <RunCharts frames={frames} xMax={frames.at(-1)?.t_s ?? 1} exportName={runFileBase(selected)} />
 
           <h4>Notlar</h4>
@@ -175,6 +177,7 @@ export function RunsPanel({ refreshKey }: Props) {
               {imported.frames.length} çerçeve · dosyadaki kip {imported.frames[0].source.toUpperCase()}
             </span>
           </div>
+          <ProtectionLine status={imported.frames.at(-1)?.protection ?? null} />
           <RunCharts
             frames={imported.frames}
             xMax={imported.frames.at(-1)?.t_s ?? 1}

@@ -6,17 +6,32 @@ namespace Bms.Contracts;
 /// <summary>
 /// Telemetri kaydinin CSV bicimi. Sayilar kultur bagimsiz, gidis-donus (R) bicimindedir;
 /// boylece okunan CSV yazilan kayitla birebir ayni degerleri verir (gereksinim UI-001).
+/// Olcum/koruma sutunlari yalniz kayitta bu bilgiler varsa yazilir; okuyucu iki bicimi de tanir.
 /// </summary>
 public static class TelemetryCsv
 {
-    private const string FixedHeader = "seq,t_s,source,pack_voltage_V,pack_current_A,pack_soc";
-    private const int FixedColumns = 6;
+    private static readonly string[] Fixed = ["seq", "t_s", "source", "pack_voltage_V", "pack_current_A", "pack_soc"];
+
+    private static readonly string[] Extended =
+    [
+        "meas_t_s", "pack_voltage_meas_V", "adc_v_code", "v_saturated",
+        "pack_current_meas_A", "adc_i_code", "i_saturated",
+        "protection_enabled", "contactor_closed", "fault", "condition_t_s", "trip_t_s",
+    ];
 
     public static string Write(TelemetryRecording recording)
     {
         var sb = new StringBuilder();
-        var groupCount = recording.Frames.Count > 0 ? recording.Frames[0].GroupVoltages_V.Count : 0;
-        sb.Append(FixedHeader);
+        var first = recording.Frames.Count > 0 ? recording.Frames[0] : null;
+        var groupCount = first?.GroupVoltages_V.Count ?? 0;
+        var extended = recording.Frames.Any(f => f.Measured is not null || f.Protection is not null);
+
+        sb.Append(string.Join(',', Fixed));
+        if (extended)
+        {
+            sb.Append(',').Append(string.Join(',', Extended));
+        }
+
         for (var i = 1; i <= groupCount; i++)
         {
             sb.Append(CultureInfo.InvariantCulture, $",v{i:00}_V");
@@ -26,6 +41,18 @@ public static class TelemetryCsv
         foreach (var f in recording.Frames)
         {
             sb.Append(CultureInfo.InvariantCulture, $"{f.Seq},{f.T_s:R},{f.Source},{f.PackVoltage_V:R},{f.PackCurrent_A:R},{f.PackSoc:R}");
+            if (extended)
+            {
+                var m = f.Measured;
+                var p = f.Protection;
+                sb.Append(',').Append(m is null ? ",,,,,," : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{m.SampledAt_s:R},{m.PackVoltage_V:R},{m.VoltageCode},{Bit(m.VoltageSaturated)},{m.PackCurrent_A:R},{m.CurrentCode},{Bit(m.CurrentSaturated)}"));
+                sb.Append(',').Append(p is null ? ",,,," : string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{Bit(p.Enabled)},{Bit(p.ContactorClosed)},{p.Fault},{p.ConditionAt_s:R},{p.TripAt_s:R}"));
+            }
+
             foreach (var v in f.GroupVoltages_V)
             {
                 sb.Append(CultureInfo.InvariantCulture, $",{v:R}");
@@ -45,12 +72,16 @@ public static class TelemetryCsv
     {
         var lines = csv.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
         var header = lines[0].Split(',');
-        if (header.Length < FixedColumns || string.Join(',', header[..FixedColumns]) != FixedHeader)
+        if (header.Length < Fixed.Length || !header.AsSpan(0, Fixed.Length).SequenceEqual(Fixed))
         {
-            throw new FormatException($"CSV basligi beklenen bicimde degil: {FixedHeader},vNN_V...");
+            throw new FormatException($"CSV basligi beklenen bicimde degil: {string.Join(',', Fixed)},...");
         }
 
-        var groupCount = header.Length - FixedColumns;
+        var extended = header.Length >= Fixed.Length + Extended.Length &&
+            header.AsSpan(Fixed.Length, Extended.Length).SequenceEqual(Extended);
+        var groupStart = Fixed.Length + (extended ? Extended.Length : 0);
+        var groupCount = header.Length - groupStart;
+
         TelemetryRecording? recording = null;
         for (var row = 1; row < lines.Length; row++)
         {
@@ -59,21 +90,47 @@ public static class TelemetryCsv
                 continue;
             }
 
-            var cells = lines[row].Split(',');
-            if (cells.Length != header.Length)
+            var line = row + 1;
+            var c = lines[row].Split(',');
+            if (c.Length != header.Length)
             {
-                throw new FormatException($"Satir {row + 1}: {header.Length} sutun bekleniyordu, {cells.Length} var.");
+                throw new FormatException($"Satir {line}: {header.Length} sutun bekleniyordu, {c.Length} var.");
             }
 
-            if (!Enum.TryParse<DataSource>(cells[2], ignoreCase: false, out var source) || !Enum.IsDefined(source))
+            if (!Enum.TryParse<DataSource>(c[2], ignoreCase: false, out var source) || !Enum.IsDefined(source))
             {
-                throw new FormatException($"Satir {row + 1}: bilinmeyen kip '{cells[2]}'.");
+                throw new FormatException($"Satir {line}: bilinmeyen kip '{c[2]}'.");
             }
 
             var groups = new double[groupCount];
             for (var g = 0; g < groupCount; g++)
             {
-                groups[g] = Number(cells[FixedColumns + g], row);
+                groups[g] = Number(c[groupStart + g], line);
+            }
+
+            MeasuredValues? measured = null;
+            ProtectionStatus? protection = null;
+            if (extended)
+            {
+                var e = Fixed.Length;
+                if (c[e] != string.Empty)
+                {
+                    measured = new MeasuredValues(
+                        Number(c[e], line), Number(c[e + 1], line), Int(c[e + 2], line), Bool(c[e + 3], line),
+                        Number(c[e + 4], line), Int(c[e + 5], line), Bool(c[e + 6], line));
+                }
+
+                if (c[e + 7] != string.Empty)
+                {
+                    if (!Enum.TryParse<ProtectionFault>(c[e + 9], ignoreCase: false, out var fault) || !Enum.IsDefined(fault))
+                    {
+                        throw new FormatException($"Satir {line}: bilinmeyen koruma hatasi '{c[e + 9]}'.");
+                    }
+
+                    protection = new ProtectionStatus(
+                        Bool(c[e + 7], line), Bool(c[e + 8], line), fault,
+                        OptionalNumber(c[e + 10], line), OptionalNumber(c[e + 11], line));
+                }
             }
 
             recording ??= new TelemetryRecording(sessionId, source);
@@ -83,24 +140,42 @@ public static class TelemetryCsv
                     SchemaInfo.Version,
                     sessionId,
                     source,
-                    long.Parse(cells[0], NumberStyles.Integer, CultureInfo.InvariantCulture),
-                    Number(cells[1], row),
-                    Number(cells[3], row),
-                    Number(cells[4], row),
-                    Number(cells[5], row),
-                    groups));
+                    long.Parse(c[0], NumberStyles.Integer, CultureInfo.InvariantCulture),
+                    Number(c[1], line),
+                    Number(c[3], line),
+                    Number(c[4], line),
+                    Number(c[5], line),
+                    groups,
+                    measured,
+                    protection));
             }
             catch (InvalidOperationException ex)
             {
-                throw new FormatException($"Satir {row + 1}: {ex.Message}", ex);
+                throw new FormatException($"Satir {line}: {ex.Message}", ex);
             }
         }
 
         return recording ?? throw new FormatException("CSV'de veri satiri yok.");
     }
 
-    private static double Number(string cell, int row) =>
+    private static string Bit(bool b) => b ? "1" : "0";
+
+    private static bool Bool(string cell, int line) => cell switch
+    {
+        "1" => true,
+        "0" => false,
+        _ => throw new FormatException($"Satir {line}: 0/1 bekleniyordu '{cell}'."),
+    };
+
+    private static int Int(string cell, int line) =>
+        int.TryParse(cell, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)
+            ? v
+            : throw new FormatException($"Satir {line}: tam sayi okunamadi '{cell}'.");
+
+    private static double? OptionalNumber(string cell, int line) => cell.Length == 0 ? null : Number(cell, line);
+
+    private static double Number(string cell, int line) =>
         double.TryParse(cell, NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && double.IsFinite(v)
             ? v
-            : throw new FormatException($"Satir {row + 1}: sayi okunamadi '{cell}'.");
+            : throw new FormatException($"Satir {line}: sayi okunamadi '{cell}'.");
 }

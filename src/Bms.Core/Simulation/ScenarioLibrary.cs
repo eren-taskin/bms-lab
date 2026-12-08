@@ -28,6 +28,36 @@ public static class ScenarioLibrary
                 CurrentProfile.Constant(24, 120),
                 InitialSoc: 1.0,
                 OutputEvery: 5)),
+        new(
+            "sarj-ov",
+            "Şarj sonunda aşırı gerilim",
+            "%95 SOC'den 60 A şarj. Grup gerilimi 4,22 V'a ulaşınca yazılım koruması kontaktörü açmalı.",
+            new Scenario(
+                "sarj-ov",
+                Dt_s: 0.01,
+                new CurrentProfile([new(2, 0), new(58, -60)]),
+                InitialSoc: 0.95,
+                OutputEvery: 5)),
+        new(
+            "sarj-asiri-akim",
+            "Şarjda aşırı akım",
+            "%50 SOC'de 5 s dinlenme, ardından 80 A şarj. 72 A şarj sınırı aşılınca koruma açmalı.",
+            new Scenario(
+                "sarj-asiri-akim",
+                Dt_s: 0.01,
+                new CurrentProfile([new(5, 0), new(10, -80)]),
+                InitialSoc: 0.5,
+                OutputEvery: 5)),
+        new(
+            "derin-desarj-uv",
+            "Derin deşarjda düşük gerilim",
+            "%8 SOC'den 72 A deşarj. Grup gerilimi 2,50 V'a inince koruma açmalı.",
+            new Scenario(
+                "derin-desarj-uv",
+                Dt_s: 0.01,
+                new CurrentProfile([new(2, 0), new(58, 72)]),
+                InitialSoc: 0.08,
+                OutputEvery: 5)),
     ];
 
     public static ScenarioPreset? Find(string id) => Presets.FirstOrDefault(p => p.Id == id);

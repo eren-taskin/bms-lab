@@ -1,8 +1,9 @@
 namespace Bms.Contracts;
 
 /// <summary>
-/// Bir zaman adiminda paketin durumu. Faz 1a'da yalnizca paket buyuklukleri ve grup
-/// gerilimleri vardir; sicaklik, kontaktor ve koruma alanlari sonraki fazlarda eklenir.
+/// Tek bir telemetri cercevesi. Gercek (model) degerleri her zaman vardir; olcum zinciri
+/// ve koruma durumu SIM kosularinda doludur, eski (0.1.0) kayitlarda null'dur.
+/// Akim isareti: + desarj, - sarj (laboratuvar kurali).
 /// </summary>
 [TsExport]
 public sealed record TelemetryFrame(
@@ -14,4 +15,42 @@ public sealed record TelemetryFrame(
     double PackVoltage_V,
     double PackCurrent_A,
     double PackSoc,
-    IReadOnlyList<double> GroupVoltages_V);
+    IReadOnlyList<double> GroupVoltages_V,
+    MeasuredValues? Measured = null,
+    ProtectionStatus? Protection = null);
+
+/// <summary>
+/// Master kartin ADC'sinin gordugu degerler (ara rapor olcum zinciri). Kod ham ADC degeri,
+/// _V/_A alanlari koddan geri hesaplanan tahmin. Saturated: kanal sinira dayandi.
+/// </summary>
+[TsExport]
+public sealed record MeasuredValues(
+    double SampledAt_s,
+    double PackVoltage_V,
+    int VoltageCode,
+    bool VoltageSaturated,
+    double PackCurrent_A,
+    int CurrentCode,
+    bool CurrentSaturated);
+
+/// <summary>Yazilim korumasi hatasi.</summary>
+[TsExport]
+public enum ProtectionFault
+{
+    None,
+    CellOv,
+    CellUv,
+    ChargeOc,
+}
+
+/// <summary>
+/// Yazilim korumasinin durumu. ConditionAt_s: gercek degerin esigi ilk astigi an;
+/// TripAt_s: korumanin kontaktoru actigi an. Fark algilama gecikmesidir.
+/// </summary>
+[TsExport]
+public sealed record ProtectionStatus(
+    bool Enabled,
+    bool ContactorClosed,
+    ProtectionFault Fault,
+    double? ConditionAt_s,
+    double? TripAt_s);

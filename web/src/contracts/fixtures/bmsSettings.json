@@ -1,0 +1,9 @@
+{
+  "dividerBottom_Ohm": 62000,
+  "cellOvTrip_V": 4.22,
+  "cellUvTrip_V": 2.5,
+  "chargeOcTrip_A": 72,
+  "measurementPeriod_s": 0.01,
+  "protectionPeriod_s": 0.02,
+  "protectionEnabled": true
+}

@@ -19,4 +19,13 @@ public static class ParameterNames
     public const string AdcReference_V = "AdcReference_V";
     public const string AdcBits = "AdcBits";
     public const string CellR0_Ohm = "CellR0_Ohm";
+    public const string IsoAmpInputMax_V = "IsoAmpInputMax_V";
+    public const string CurrentOffset_V = "CurrentOffset_V";
+    public const string CellOvTrip_V = "CellOvTrip_V";
+    public const string CellUvTrip_V = "CellUvTrip_V";
+    public const string MeasurementPeriod_s = "MeasurementPeriod_s";
+    public const string ProtectionPeriod_s = "ProtectionPeriod_s";
+    public const string FaultToSafeMax_s = "FaultToSafeMax_s";
+    public const string CellAccuracyTarget_V = "CellAccuracyTarget_V";
+    public const string CurrentAccuracyTarget_Fraction = "CurrentAccuracyTarget_Fraction";
 }

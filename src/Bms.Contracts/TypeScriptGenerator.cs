@@ -64,7 +64,8 @@ public static class TypeScriptGenerator
         var underlying = Nullable.GetUnderlyingType(t);
         if (underlying is not null)
         {
-            return TsType(underlying) + " | null";
+            // "| null" ozellik duzeyinde NullabilityInfoContext ile eklenir.
+            return TsType(underlying);
         }
 
         if (t == typeof(string) || t == typeof(Guid) || t == typeof(DateTimeOffset))

@@ -109,7 +109,7 @@ public sealed class RunJournal
         var recording = new TelemetryRecording(run.SessionId, run.Source);
         foreach (var f in JsonSerializer.Deserialize<List<TelemetryFrame>>(json, ContractJson.Options) ?? [])
         {
-            recording.Append(f);
+            recording.Append(TelemetryRecording.UpgradeToCurrent(f));
         }
 
         return recording;

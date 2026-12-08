@@ -10,12 +10,15 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 1c.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
-iki egitim senaryosu, SignalR ile canli grafik. Her kosu SQLite deney gunlugune
-yazilir; kosulara not eklenir, grafik PNG, ham veri CSV ve parametreler JSON
-olarak indirilir, CSV geri yuklenip ayni grafik cizilir. OCV egrisi ve R0 egitim
-varsayimidir, P30B olcumu degildir. PIL ve MEAS kipleri yok. Seri haberlesme
-protokolu tanimli degil (`docs/protocol.md`).
+**Faz 1d.** Yalniz SIM kipi var: 35 seri grup Rint modeli + Coulomb SOC,
+SignalR ile canli grafik, SQLite deney gunlugu ve PNG/CSV/JSON disa aktarma.
+Master kartin olcum zinciri (5 MOhm / 62 kOhm bolucu + AMC3311, 0,33 mOhm sont +
+AMC3302, 12 bit ADC) ve yazilim korumasi (OV 4,22 V, UV 2,50 V, sarj akimi 72 A;
+10 ms olcum, 20 ms koruma) ara rapordaki degerlerle calisir; ayarlar arayuzden
+degistirilip denenebilir. Hucre olcum entegresi raporda secilmedigi icin koruma
+grup gerilimini ideal okur. OCV egrisi ve R0 egitim varsayimidir, P30B olcumu
+degildir. PIL ve MEAS kipleri yok. Seri haberlesme protokolu tanimli degil
+(`docs/protocol.md`).
 
 ## Yapi
 

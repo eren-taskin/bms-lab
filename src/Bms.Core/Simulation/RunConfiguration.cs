@@ -7,6 +7,7 @@ namespace Bms.Core.Simulation;
 
 /// <summary>
 /// Bir kosuda gecerli olan her seyin JSON belgesi: kaynak etiketli parametreler, OCV tablosu
+/// olcum zinciri ozeti, BMS ayarlari
 /// ve senaryo. Disa aktarilan "parametreler JSON" dosyasi budur (gereksinim UI-001).
 /// </summary>
 public static class RunConfiguration
@@ -21,14 +22,16 @@ public static class RunConfiguration
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static string ToJson(PackDefinition pack, OcvCurve ocv, ScenarioPreset preset)
+    public static string ToJson(BmsConfiguration config, OcvCurve ocv, ScenarioPreset preset)
     {
         var s = preset.Scenario;
         var document = new
         {
             SchemaVersion = SchemaInfo.Version,
             Model = ModelDescription,
-            Parameters = pack.Parameters.All.OrderBy(p => p.Name, StringComparer.Ordinal),
+            BmsSettings = config.Settings,
+            MeasurementChain = config.Chain.Summary(),
+            Parameters = config.Pack.Parameters.All.OrderBy(p => p.Name, StringComparer.Ordinal),
             OcvCurve = new { ocv.Soc, ocv.Voltage_V, ocv.Provenance, ocv.SourceRef },
             Scenario = new
             {

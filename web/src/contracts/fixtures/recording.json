@@ -1,6 +1,6 @@
 [
   {
-    "schemaVersion": "0.1.0",
+    "schemaVersion": "0.2.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 0,
@@ -11,10 +11,26 @@
     "groupVoltages_V": [
       3.7,
       3.7
-    ]
+    ],
+    "measured": {
+      "sampledAt_s": 0.34,
+      "packVoltage_V": 129.47,
+      "voltageCode": 1965,
+      "voltageSaturated": false,
+      "packCurrent_A": 20.02,
+      "currentCode": 2384,
+      "currentSaturated": false
+    },
+    "protection": {
+      "enabled": true,
+      "contactorClosed": true,
+      "fault": "None",
+      "conditionAt_s": null,
+      "tripAt_s": null
+    }
   },
   {
-    "schemaVersion": "0.1.0",
+    "schemaVersion": "0.2.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 1,
@@ -25,10 +41,26 @@
     "groupVoltages_V": [
       3.689,
       3.6891
-    ]
+    ],
+    "measured": {
+      "sampledAt_s": 0.34,
+      "packVoltage_V": 129.47,
+      "voltageCode": 1965,
+      "voltageSaturated": false,
+      "packCurrent_A": 20.02,
+      "currentCode": 2384,
+      "currentSaturated": false
+    },
+    "protection": {
+      "enabled": true,
+      "contactorClosed": true,
+      "fault": "None",
+      "conditionAt_s": null,
+      "tripAt_s": null
+    }
   },
   {
-    "schemaVersion": "0.1.0",
+    "schemaVersion": "0.2.0",
     "sessionId": "00000000-0000-0000-0000-000000000001",
     "source": "Sim",
     "seq": 2,
@@ -39,6 +71,22 @@
     "groupVoltages_V": [
       3.6889,
       3.68905
-    ]
+    ],
+    "measured": {
+      "sampledAt_s": 0.34,
+      "packVoltage_V": 129.47,
+      "voltageCode": 1965,
+      "voltageSaturated": false,
+      "packCurrent_A": 20.02,
+      "currentCode": 2384,
+      "currentSaturated": false
+    },
+    "protection": {
+      "enabled": true,
+      "contactorClosed": false,
+      "fault": "ChargeOc",
+      "conditionAt_s": 0.09,
+      "tripAt_s": 0.1
+    }
   }
 ]

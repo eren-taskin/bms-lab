@@ -20,6 +20,17 @@ public sealed class TelemetryRecording
 
     public IReadOnlyList<TelemetryFrame> Frames => frames;
 
+    /// <summary>
+    /// Okunabilen eski surumdeki cerceveyi guncel surume tasir. Yalniz surum etiketi degisir;
+    /// eski cercevede olmayan alanlar null kalir.
+    /// </summary>
+    public static TelemetryFrame UpgradeToCurrent(TelemetryFrame frame) =>
+        frame.SchemaVersion == SchemaInfo.Version
+            ? frame
+            : SchemaInfo.ReadableOlderVersions.Contains(frame.SchemaVersion)
+                ? frame with { SchemaVersion = SchemaInfo.Version }
+                : throw new InvalidOperationException($"Okunamayan sozlesme surumu: {frame.SchemaVersion}.");
+
     public void Append(TelemetryFrame frame)
     {
         if (frame.SchemaVersion != SchemaInfo.Version)
