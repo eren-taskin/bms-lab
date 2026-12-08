@@ -88,6 +88,27 @@ public class TimingTests
 
     [Fact]
     [Trait("Req", "EMB-002")]
+    public void RateMonotonicOrder_EliminatesMeasureStartJitter_AndReducesBlockDropBurst()
+    {
+        // RM sirasi: olcum (10 ms) en ustte (5), koruma (20 ms) altinda (4).
+        // Olcum gorevi koruma tarafindan geciktirilmedigi icin baslangic titresimi kalkar;
+        // ~100 s'lik kayma patlama degil tek blok kaybina donusur.
+        var rmTasks = TimingExamples.ReportTasks()
+            .Select(t => t.Name switch
+            {
+                "measure" => t with { Priority = 5 },
+                "protect" => t with { Priority = 4 },
+                _ => t,
+            })
+            .ToList();
+        var res = TimingLab.Run(TimingExamples.Request(rmTasks));
+
+        Assert.Equal(1, res.BlocksOverwritten);
+        Assert.True(res.Tasks.Single(t => t.Name == "measure").Response_us < 270);
+    }
+
+    [Fact]
+    [Trait("Req", "EMB-002")]
     public void Segments_StayInsideWindow_AndDoNotOverlap()
     {
         var r = TimingExamples.Request(TimingExamples.ReportTasks()) with { SimDuration_s = 1, WindowStart_ms = 15, WindowLength_ms = 30 };

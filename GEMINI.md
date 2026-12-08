@@ -60,7 +60,7 @@ muhendisi) kart ve slave semasi bitmeden firmware'ini yazip deneyebilecegi bir l
 
 main: Faz 0, 1a-1d, 2a birlesik, CI yesil.
 
-### Faz 2b: RTOS zamanlama laboratuvari (dal `faz-2b-rtos-zamanlama`, devam ediyor)
+### Faz 2b: RTOS zamanlama laboratuvari (dal `faz-2b-rtos-zamanlama`, PR'a hazir)
 
 Bitti:
 - Sozlesme: `src/Bms.Contracts/Timing.cs` (TimingTask, TimingIsr, TimingRequest, TimingResult,
@@ -68,24 +68,17 @@ Bitti:
 - Cekirdek: `src/Bms.Core/Timing/` -> `ResponseTimeAnalysis` (RTA, bloklama, kesmeler, kullanim,
   Liu-Layland), `ScheduleSimulator` (ns tam sayi, olay tabanli, blok yayinlama/alma/kacirma),
   `TimingLab.Run/Validate`, `TimingExamples` (rapor gorev kumesi + ORNEK WCET, olculmedi).
-- Testler: `tests/Bms.Core.Tests/TimingTests.cs` (EMB-002), hepsi geciyor.
-
-Kalan:
-1. `src/Bms.Sil`: firmware'i derleyip gorev tablosunu okuyan yardimci (FirmwareController'i
-   baslatip `Tasks`'i alip kapatmak yeterli).
-2. Sunucu: `GET /api/timing/defaults` -> TimingDefaults (gorevler kullanicinin `bms_tasks.c`'sinden;
-   derlenemezse `TimingExamples.ReportTasks()` ve TaskSource'ta sebebi). `POST /api/timing/analyze`
-   -> `TimingLab.Run`, ArgumentException -> 400. Entegrasyon testleri (gecici firmware kopyasiyla,
-   bkz. `FirmwareEndpointTests`): oncelik degisince varsayilanlarin degistigi dahil.
-3. Arayuz: orta bolmeye "Canli kosu | RTOS zamanlama" sekmesi. WCET/kilit tablosu (duzenlenebilir),
-   kesmeler, sonuc tablosu (R, termin, bloklama, sim. en kotu, kacirma), kullanim cubugu (%70 hedefi
-   ve Liu-Layland siniri), SVG Gantt (satir = gorev/kesme, pencere kaydirma, "ilk blok kaybina git"),
-   blok kaybi sayaci. "WCET olculmedi" uyarisi her zaman gorunur.
-4. `firmware/target/bms_timing.h`: DWT->CYCCNT ile adim basina en kotu cevrim olcumu; istege bagli
-   olarak `bms_freertos.c` gorev dongusune baglanir; `tools/firmware-target-check.sh` ile derlenmeli.
-5. Ders 06 (`content/lessons/06-zamanlama-analizi.md`): RTA, kullanim ve Liu-Layland, bloklama ve
-   oncelik kalitimi, DWT ile WCET olcumu, alistirmalar (rapor sirasi vs RM, SOC'ye agir filtre).
-6. README durum bolumu; PR.
+- SIL: `src/Bms.Sil/FirmwareTaskReader.cs` (firmware'i derleyip `bms_tasks[]` tablosunu okur).
+- Sunucu: `src/Bms.Server/TimingEndpoints.cs` (`GET /api/timing/defaults`, `POST /api/timing/analyze`).
+- Arayuz: orta bolmede "Canli kosu | RTOS zamanlama" sekmesi (`web/src/timing/`): duzenlenebilir
+  WCET/kilit ve kesme tablolari, sonuc tablosu, kullanim cubugu (%70 hedefi + Liu-Layland),
+  blok kaybi sayaci, SVG Gantt (pencere kaydirma, "ilk blok kaybina git"), her zaman gorunen
+  "WCET olculmedi" uyarisi.
+- Hedef: `firmware/target/bms_timing.h` (DWT->CYCCNT) ve `bms_freertos.c` istege bagli baglantisi
+  (`BMS_TIMING_ENABLE`).
+- Ders 06: `content/lessons/06-zamanlama-analizi.md`.
+- Testler: `TimingTests`, `FirmwareBuildTests.TaskReader_*`, `TimingEndpointTests`, `timingClient.test.ts` (EMB-002).
+- README durum bolumu guncellendi.
 
 Bulgular (derslerde var, laboratuvarda gosterilecek):
 - Rapordaki oncelik (koruma en ustte) en kotu durumda korumaya +10 ms gecikme ekler (SIL'de olculdu).

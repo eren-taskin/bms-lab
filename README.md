@@ -10,7 +10,7 @@ paket modeli (03.12.2026).
 
 ## Durum
 
-**Faz 2a.** SIM ve SIL kipleri var.
+**Faz 2b.** SIM, SIL ve RTOS zamanlama laboratuvari var.
 
 - SIM: 35 seri grup Rint modeli + Coulomb SOC, SignalR ile canli grafik, SQLite deney
   gunlugu ve PNG/CSV/JSON disa aktarma. Master kartin olcum zinciri (5 MOhm / 62 kOhm
@@ -21,8 +21,13 @@ paket modeli (03.12.2026).
   makinesi, SOC, rapordaki gorev kumesi) bilgisayarda derlenir ve paket modeliyle kapali
   dongude kontaktoru surer. Kod arayuzun sagindaki kod panelinden yazilir; derleme
   hatalari satira baglanir; dersler (`content/lessons`) ayni panelde.
-- Hedef sarmalayici (`firmware/target`): STM32F446RE / F401RE HAL ve FreeRTOS baglantisi.
-  CI'da Cortex-M4 icin derlenir; donanimda denenmedi.
+- RTOS zamanlama laboratuvari: kullanicinin `core/bms_tasks.c` tablosundaki periyot ve
+  oncelikleri okuyup yanit suresi analizi (RTA, kilit bloklamasi, kesmeler), islemci
+  kullanimi (%70 hedefi ve Liu-Layland siniri), olay tabanli zamanlayici simulasyonu,
+  ADC blok kaybi sayaci ve SVG Gantt cizelgesi uretir. Acilis WCET degerleri ornektir
+  (olculmedi); kartta olcum icin `firmware/target/bms_timing.h` (DWT->CYCCNT) hazirdir.
+- Hedef sarmalayici (`firmware/target`): STM32F446RE / F401RE HAL, FreeRTOS ve DWT
+  zamanlama baglantisi. CI'da Cortex-M4 icin derlenir; donanimda denenmedi.
 
 Hucre olcum entegresi ve slave karti raporda secilmedigi icin koruma grup gerilimini ideal
 okur. OCV egrisi ve R0 egitim varsayimidir, P30B olcumu degildir. PIL ve MEAS kipleri yok.
