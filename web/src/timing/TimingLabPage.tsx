@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import type { TimingDefaults, TimingIsr, TimingRequest, TimingResult, TimingTask } from '../contracts/generated'
 import { useFirmware } from '../code/firmwareStore'
+import { InfoTip } from '../help/InfoTip'
 import { GanttChart } from './GanttChart'
 import {
   analyzeTiming,
@@ -160,7 +161,9 @@ export function TimingLabPage() {
 
       {request && (
         <form onSubmit={onSubmit}>
-          <h3>Görevler (WCET ve kilit)</h3>
+          <h3>
+            Görevler (WCET ve kilit) <InfoTip termKey="WCET" /> <InfoTip termKey="LOCK" />
+          </h3>
           <p className="muted small">
             Periyot ve öncelik <code>core/bms_tasks.c</code> tablosundan gelir; burada geçici deneme yapabilir ya da kod panelinde
             değiştirip yukarıdan yenileyebilirsin. Büyük sayı = yüksek öncelik (FreeRTOS kuralı).
@@ -171,8 +174,12 @@ export function TimingLabPage() {
                 <th>Görev</th>
                 <th>Periyot (ms)</th>
                 <th>Öncelik</th>
-                <th>WCET (µs)</th>
-                <th>Kilit (µs)</th>
+                <th>
+                  WCET (µs) <InfoTip termKey="WCET" />
+                </th>
+                <th>
+                  Kilit (µs) <InfoTip termKey="LOCK" />
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -228,7 +235,9 @@ export function TimingLabPage() {
             </tbody>
           </table>
 
-          <h3>Kesmeler (ISR)</h3>
+          <h3>
+            Kesmeler (ISR) <InfoTip termKey="ISR" />
+          </h3>
           <table className="timing-table">
             <thead>
               <tr>
@@ -330,7 +339,9 @@ export function TimingLabPage() {
 
           <div className="block-drop-box" role="status">
             <div>
-              <strong>ADC blok kaybı sayacı:</strong>{' '}
+              <strong>
+                ADC blok kaybı sayacı <InfoTip termKey="BLOCK_DROP" />:
+              </strong>{' '}
               <span className={result.blocksOverwritten > 0 ? 'badge badge-open' : 'badge'}>
                 {result.blocksOverwritten} kayıp / {result.blocksPublished} blok
               </span>{' '}
@@ -360,16 +371,24 @@ export function TimingLabPage() {
             )}
           </div>
 
-          <h3>Yanıt süresi analizi (RTA) ve simülasyon sonuçları</h3>
+          <h3>
+            Yanıt süresi analizi (RTA) ve simülasyon sonuçları <InfoTip termKey="RTA" />
+          </h3>
           <table className="timing-table timing-results">
             <thead>
               <tr>
                 <th>Görev</th>
                 <th>Önc.</th>
                 <th>Termin</th>
-                <th>WCET</th>
-                <th>Bloklama</th>
-                <th>R (RTA)</th>
+                <th>
+                  WCET <InfoTip termKey="WCET" />
+                </th>
+                <th>
+                  Bloklama <InfoTip termKey="LOCK" />
+                </th>
+                <th>
+                  R (RTA) <InfoTip termKey="RTA" />
+                </th>
                 <th>Sim. en kötü</th>
                 <th>İş</th>
                 <th>Kaçırma</th>
@@ -480,7 +499,8 @@ function UtilizationBar({
           </span>
         </span>
         <span className="muted small">
-          Rapor hedefi: {formatPercent(target, 0)} · Liu-Layland (n={taskCount}): {formatPercent(liuLayland, 1)}
+          Rapor hedefi: {formatPercent(target, 0)} · Liu-Layland <InfoTip termKey="LIU_LAYLAND" /> (n={taskCount}):{' '}
+          {formatPercent(liuLayland, 1)}
         </span>
       </div>
       <div className="util-track" role="meter" aria-label="İşlemci kullanımı" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(utilization * 1000) / 10}>

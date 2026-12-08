@@ -13,6 +13,7 @@ import { useFirmware } from '../code/firmwareStore'
 import { BmsSettingsPanel } from '../bms/BmsSettingsPanel'
 import { fetchDefaults } from '../bms/bmsClient'
 import { RunCharts } from '../charts/RunCharts'
+import { InfoTip } from '../help/InfoTip'
 import { appendFrame, emptyBuffer, type FrameBuffer } from './frameBuffer'
 import { fetchScenarios, startRun } from './simulationClient'
 
@@ -191,7 +192,8 @@ export function LiveRunPage({ ntcPlacements, onFrame, onRunningChange, onRunEnde
       {selected && <p className="muted">{selected.description}</p>}
       {message && <p className="error">{message}</p>}
       <p className="muted small">
-        Model: 35 seri grup, Rint + Coulomb SOC. OCV eğrisi ve R0 eğitim varsayımıdır, P30B ölçümü değildir.
+        Model: 35 seri grup, <InfoTip termKey="R0" label="Rint (R0)" /> + Coulomb <InfoTip termKey="SOC" label="SOC" />.{' '}
+        <InfoTip termKey="OCV" label="OCV" /> eğrisi ve R0 eğitim varsayımıdır, P30B ölçümü değildir.
       </p>
 
       {controller === 'Firmware' && sil && (

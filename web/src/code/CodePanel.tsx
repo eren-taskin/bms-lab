@@ -3,18 +3,18 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FirmwareFile, Lesson, LessonSummary } from '../contracts/generated'
 import { CodeEditor } from './CodeEditor'
 import { diagnosticsFor, getLesson, groupFiles, listFiles, listLessons, readFile, saveFile } from './firmwareClient'
+import type { CodePanelTab } from './FirmwareContext'
 import { useFirmware } from './firmwareStore'
 
-type Tab = 'code' | 'lesson' | 'console'
-
-/** Sağdaki sabit panel: firmware dosyaları, C editörü, derleme, dersler ve SIL konsolu. */
+/** Sağdaki panel: firmware dosyaları, C editörü, derleme, dersler ve SIL konsolu. */
 export function CodePanel() {
   const fw = useFirmware()
-  const [tab, setTab] = useState<Tab>('code')
+  const tab = fw.activeTab
+  const setTab = fw.setActiveTab
+  const path = fw.activeFile
+  const setPath = fw.setActiveFile
   const [files, setFiles] = useState<FirmwareFile[]>([])
-  const [path, setPath] = useState<string>('core/bms_adc.c')
   const [fetched, setFetched] = useState<{ path: string; text: string } | null>(null)
-  const [jump, setJump] = useState<{ line: number; column: number; nonce: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [lessons, setLessons] = useState<LessonSummary[]>([])
@@ -27,16 +27,24 @@ export function CodePanel() {
     listLessons()
       .then((l) => {
         setLessons(l)
-        if (l[0]) void getLesson(l[0].id).then(setLesson)
+        const targetId = fw.activeLessonId ?? l[0]?.id
+        if (targetId) void getLesson(targetId).then(setLesson)
       })
       .catch(() => setLessons([]))
-  }, [])
+  }, [fw.activeLessonId])
 
   useEffect(() => {
     readFile(path)
       .then((c) => setFetched({ path: c.path, text: c.text }))
       .catch((e: Error) => setMessage(`${path} açılamadı: ${e.message}`))
   }, [path])
+
+  useEffect(() => {
+    if (!fw.activeLessonId) return
+    void getLesson(fw.activeLessonId)
+      .then(setLesson)
+      .catch((e: Error) => setMessage(`Ders açılamadı: ${e.message}`))
+  }, [fw.activeLessonId])
 
   // Kaydedilmemiş metin varsa editör onunla açılır; yoksa diskteki metinle.
   const initialText = fw.dirty.get(path) ?? (fetched?.path === path ? fetched.text : undefined)
@@ -76,9 +84,7 @@ export function CodePanel() {
   }
 
   function open(file: string, line?: number, column?: number) {
-    setTab('code')
-    setPath(file)
-    if (line) setJump({ line, column: column ?? 1, nonce: Date.now() })
+    fw.openCodeFile(file, line, column)
   }
 
   return (
@@ -89,7 +95,7 @@ export function CodePanel() {
             ['code', 'Kod'],
             ['lesson', 'Ders'],
             ['console', 'SIL konsolu'],
-          ] as [Tab, string][]
+          ] as [CodePanelTab, string][]
         ).map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} className={tab === id ? 'active' : ''} onClick={() => setTab(id)}>
             {label}
@@ -130,8 +136,7 @@ export function CodePanel() {
                   type="button"
                   className="link-button"
                   onClick={() => {
-                    void getLesson(l.id).then(setLesson)
-                    setTab('lesson')
+                    fw.openLesson(l.id)
                   }}
                 >
                   {l.title}
@@ -146,7 +151,7 @@ export function CodePanel() {
               initialText={initialText}
               readOnly={current?.readOnly ?? true}
               diagnostics={diags}
-              jump={jump}
+              jump={fw.jump}
               onChange={(text) => fw.setDirty(path, text)}
               onSave={() => void save()}
             />
@@ -169,7 +174,7 @@ export function CodePanel() {
 
       {tab === 'lesson' && (
         <div className="lesson">
-          <select value={lesson?.id ?? ''} onChange={(e) => void getLesson(e.target.value).then(setLesson)} aria-label="Ders">
+          <select value={lesson?.id ?? ''} onChange={(e) => fw.setActiveLessonId(e.target.value)} aria-label="Ders">
             {lessons.map((l) => (
               <option key={l.id} value={l.id}>
                 {l.title}

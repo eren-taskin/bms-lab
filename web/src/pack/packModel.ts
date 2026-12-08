@@ -48,7 +48,7 @@ export interface ModuleThermalSummary {
 }
 
 export const PACK_VIEW_W = 440
-export const PACK_VIEW_H = 564
+export const PACK_VIEW_H = 604
 
 export interface PackViewBox {
   x: number
