@@ -366,6 +366,33 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'gomulu',
     provenance: 'concept',
   },
+  PSP: {
+    key: 'PSP',
+    term: 'PSP / MSP',
+    expansion: 'Process Stack Pointer & Main Stack Pointer',
+    short: 'Cortex-M4’ün iki ayrı yığın işaretçisi: FreeRTOS görevleri kendi özel PSP yığınını, donanım kesmeleri (ISR) ise ortak MSP yığınını kullanır.',
+    detail: 'Bu ayrım sayesinde ISR yerel değişkenleri görevlerin 1 KB’lık yığınlarını şişirmez ve Context Switch sırasında yalnız PSP değiştirilir.',
+    category: 'gomulu',
+    provenance: 'concept',
+  },
+  HIGH_WATER_MARK: {
+    key: 'HIGH_WATER_MARK',
+    term: 'High-Water Mark',
+    expansion: 'uxTaskGetStackHighWaterMark() — En Düşük Boş Stack Marjı',
+    short: 'Bir FreeRTOS görevinin çalışmaya başladığından beri gördüğü en küçük boş Stack miktarını (kelime cinsinden) bildirir.',
+    detail: 'Sıfıra yakınsa görev Stack taşması sınırındadır. bms_freertos.c:44’te her görev 256 kelime (1 KB) ile başlar ve kartta bu değerle ölçülüp ayarlanır.',
+    category: 'gomulu',
+    provenance: 'assumption',
+  },
+  BSRR: {
+    key: 'BSRR',
+    term: 'BSRR',
+    expansion: 'GPIO Bit Set/Reset Register',
+    short: 'STM32’de tek yazma komutuyla (atomik) bir pini 1 veya 0 yapan register; ODR |= gibi kesme yarış durumuna (race condition) yol açmaz.',
+    detail: 'Alt 16 bit (0..15) ilgili pini SET (1), üst 16 bit (16..31) RESET (0) yapar; 0 yazılan bitler donanım tarafından görmezden gelinir.',
+    category: 'gomulu',
+    provenance: 'concept',
+  },
 }
 
 export const GLOSSARY_LIST: readonly GlossaryEntry[] = Object.values(GLOSSARY)

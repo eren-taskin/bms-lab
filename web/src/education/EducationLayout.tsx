@@ -9,6 +9,8 @@ import type { MapViewMode } from '../map/SystemMapSvg'
 import { getLessonById, LESSON_CATALOG, searchLessons } from './catalog'
 import { ChatGptModal } from './ChatGptModal'
 import { Emb0013View } from './lessons/Emb0013View'
+import { Emb0014View } from './lessons/Emb0014View'
+import { FOUNDATION_LAB_IDS, FoundationsLabView } from './lessons/FoundationsLabView'
 import type { PriorityScenarioId } from './lessons/nvicSim'
 import {
   appendExperimentLog,
@@ -373,6 +375,37 @@ export function EducationLayout({
               onOpenMyRole={() => setWorkspaceTab('role')}
               onOpenSandboxTiming={() => onSwitchToSandbox('timing')}
             />
+          ) : activeEntry.id === 'EMB-00.14' ? (
+            <Emb0014View
+              entry={activeEntry}
+              progress={activeProgress}
+              storeState={state}
+              depth={depth}
+              onStepChange={handleStepChange}
+              onSavePrediction={handleSavePrediction}
+              onMarkExercise={(exId) => onChangeState((p) => markExerciseCompleted(p, activeEntry.id, exId))}
+              onSetStage={(st, next) => onChangeState((p) => setLessonStage(p, activeEntry.id, st, next))}
+              onSetCompetency={(lvl) => onChangeState((p) => setLessonCompetency(p, activeEntry.id, lvl))}
+              onUpdateNotes={(notes) => onChangeState((p) => updateLessonNotes(p, activeEntry.id, notes))}
+              onAppendExperimentLog={(log) => onChangeState((p) => appendExperimentLog(p, log))}
+              onResolveMisconception={(id, res) => onChangeState((p) => markMisconceptionResolved(p, id, res))}
+              onOpenSystemMapFocus={openMapWithBlocks}
+              onOpenSandboxTiming={() => onSwitchToSandbox('timing')}
+            />
+          ) : FOUNDATION_LAB_IDS.has(activeEntry.id) ? (
+            <FoundationsLabView
+              key={activeEntry.id}
+              entry={activeEntry}
+              progress={activeProgress}
+              onStepChange={handleStepChange}
+              onSavePrediction={handleSavePrediction}
+              onSetStage={(st, next) => onChangeState((p) => setLessonStage(p, activeEntry.id, st, next))}
+              onSetCompetency={(lvl) => onChangeState((p) => setLessonCompetency(p, activeEntry.id, lvl))}
+              onUpdateNotes={(notes) => onChangeState((p) => updateLessonNotes(p, activeEntry.id, notes))}
+              onOpenSystemMapFocus={openMapWithBlocks}
+              onOpenSandboxTiming={() => onSwitchToSandbox('timing')}
+              onSelectLesson={handleSelectLesson}
+            />
           ) : (
             <PlannedLessonCard
               entry={activeEntry}
@@ -492,10 +525,10 @@ function PlannedLessonCard({
         <div className="edu-callout-solution">
           <div className="edu-callout-label">Modül Hazırlık Durumu</div>
           <p>
-            Bu dersin tam etkileşimli deney ekranı <strong>sonraki teslimatlar için planlandı</strong> (Parça 1 yalnız
-            eğitim altyapısı ve <strong>EMB-00.13 Interrupt ve NVIC</strong> dersini içerir). Ancak aşağıdan bu dersle
-            ilişkili Sistem Haritası bloklarına, gerçek C dosyalarına, referans derslere ve kendi ilerleme notlarına
-            ulaşabilirsin.
+            Bu dersin tam etkileşimli deney ekranı <strong>sonraki teslimatlar için planlandı</strong> (şu an{' '}
+            <strong>EMB-00.04, 00.05, 00.07, 00.08, 00.11, 00.12, 00.13 ve 00.14</strong> tam etkileşimlidir).
+            Ancak aşağıdan bu dersle ilişkili Sistem Haritası bloklarına, gerçek C dosyalarına, referans derslere ve
+            kendi ilerleme notlarına ulaşabilirsin.
           </p>
         </div>
 
