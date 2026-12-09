@@ -2,7 +2,7 @@ import { InfoTip } from '../help/InfoTip'
 import { OWNER_META, SYSTEM_BLOCKS, type BlockOwner, type SystemBlockInfo } from './systemBlocks'
 import type { SignalPathKind, SignalSnapshot, SignalTraceStep } from './signalMath'
 
-export type MapViewMode = 'physical' | 'signal' | 'role'
+export type MapViewMode = 'physical' | 'signal' | 'comm' | 'role'
 
 interface Props {
   viewMode: MapViewMode
@@ -15,6 +15,10 @@ interface Props {
   onSelectBlock: (blockId: string) => void
   onSelectStep?: (stepIndex: number) => void
   taskCountsByBlock?: Readonly<Record<string, { done: number; total: number }>>
+  /** Haberlesme kipinde secili paket ID ve tiklama geri cagirimi. */
+  activeCommFrameId?: string
+  activeCommLabel?: string
+  onSelectCommLink?: (link: 'slave_to_master' | 'master_to_vehicle') => void
 }
 
 interface NodeRect {
@@ -217,6 +221,9 @@ function ownerStroke(owner: BlockOwner): string {
  * - Ince yumusak kenarlikli, hafif golgeli bloklar, SF Pro tabular-nums sayilar
  * - Dik acili, kutularin arkasindan gecen, birbirini kesmeyen yollar
  */
+const COMM_BLOCK_IDS = new Set(['ntc', 'modules', 'slave_afe', 'comm_iso', 'mcu_master', 'can_vehicle', 'contactor'])
+const COMM_WIRE_IDS = new Set(['w-mod-slave', 'w-ntc-slave', 'w-slave-ciso', 'w-ciso-mcu', 'w-mcu-can', 'w-mcu-cont'])
+
 export function SystemMapSvg({
   viewMode,
   signalPath,
@@ -228,6 +235,9 @@ export function SystemMapSvg({
   onSelectBlock,
   onSelectStep,
   taskCountsByBlock,
+  activeCommFrameId,
+  activeCommLabel,
+  onSelectCommLink,
 }: Props) {
   const activeStep = trace[activeStepIndex] ?? trace[0]
   const traceBlockIds = new Set(trace.map((t) => t.blockId))
@@ -236,8 +246,9 @@ export function SystemMapSvg({
   const blockMap = new Map<string, SystemBlockInfo>(SYSTEM_BLOCKS.map((b) => [b.id, b]))
 
   function isNodeDimmed(id: string): boolean {
-    if (viewMode === 'signal') return !traceBlockIds.has(id)
     if (highlightedBlockIds && highlightedBlockIds.length > 0) return !highlightedBlockIds.includes(id)
+    if (viewMode === 'signal') return !traceBlockIds.has(id)
+    if (viewMode === 'comm') return !COMM_BLOCK_IDS.has(id)
     return false
   }
 
@@ -290,7 +301,8 @@ export function SystemMapSvg({
         <g className="sysmap-wires">
           {WIRES.map((w) => {
             const onActivePath = viewMode === 'signal' && Boolean(w.paths?.includes(signalPath))
-            const dimmed = viewMode === 'signal' && !onActivePath
+            const onCommPath = viewMode === 'comm' && COMM_WIRE_IDS.has(w.id)
+            const dimmed = (viewMode === 'signal' && !onActivePath) || (viewMode === 'comm' && !onCommPath)
             let stroke = 'var(--c-86868b)'
             let strokeWidth = 1.8
             let dash: string | undefined
@@ -317,14 +329,18 @@ export function SystemMapSvg({
             if (onActivePath) {
               stroke = 'var(--wire-active)'
               strokeWidth = w.kind === 'power' ? 4 : 2.8
+            } else if (onCommPath) {
+              stroke = w.id === 'w-mcu-can' ? 'var(--wire-charge)' : 'var(--wire-analog)'
+              strokeWidth = 2.8
             }
 
             const animatePower = viewMode === 'physical' && w.kind === 'power' && powerFlowing
+            const animateFlow = animatePower || onActivePath || onCommPath
             const flowClass = animatePower
               ? isCharging
                 ? 'sysmap-wire-flow-rev'
                 : 'sysmap-wire-flow'
-              : onActivePath
+              : onActivePath || onCommPath
                 ? 'sysmap-wire-signal'
                 : ''
 
@@ -339,12 +355,12 @@ export function SystemMapSvg({
                   strokeLinejoin="round"
                   strokeDasharray={dash}
                 />
-                {(animatePower || onActivePath) && (
+                {animateFlow && (
                   <path
                     d={w.d}
                     fill="none"
                     stroke="var(--wire-pulse)"
-                    strokeWidth={onActivePath ? 2 : 1.7}
+                    strokeWidth={onActivePath || onCommPath ? 2 : 1.7}
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     strokeDasharray="6 14"
@@ -355,6 +371,79 @@ export function SystemMapSvg({
             )
           })}
         </g>
+
+        {/* Haberlesme kipinde iki hat uzerinde tiklanabilir canli paket rozetleri */}
+        {viewMode === 'comm' && (
+          <g>
+            <g
+              transform="translate(432, 427)"
+              className="sysmap-node"
+              role="button"
+              tabIndex={0}
+              aria-label="Slave → Master paketini incele"
+              onClick={() => onSelectCommLink?.('slave_to_master')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onSelectCommLink?.('slave_to_master')
+                }
+              }}
+            >
+              <rect
+                x="0"
+                y="0"
+                width="172"
+                height="22"
+                rx="11"
+                fill={activeCommFrameId?.startsWith('slv-') ? 'var(--c-1d1d1f)' : 'var(--sys-node-fill)'}
+                stroke="var(--owner-shared)"
+                strokeWidth="1.2"
+              />
+              <text
+                x="86"
+                y="14.5"
+                textAnchor="middle"
+                className={`sysmap-comm-pill ${activeCommFrameId?.startsWith('slv-') ? 'active' : ''}`}
+              >
+                {activeCommFrameId?.startsWith('slv-') && activeCommLabel ? activeCommLabel : 'SLV-01..05 · 8 bayt (tıkla)'}
+              </text>
+            </g>
+
+            <g
+              transform="translate(944, 240)"
+              className="sysmap-node"
+              role="button"
+              tabIndex={0}
+              aria-label="Master → Araç CAN paketini incele"
+              onClick={() => onSelectCommLink?.('master_to_vehicle')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  onSelectCommLink?.('master_to_vehicle')
+                }
+              }}
+            >
+              <rect
+                x="0"
+                y="0"
+                width="180"
+                height="22"
+                rx="11"
+                fill={activeCommFrameId?.startsWith('can-') ? 'var(--c-1d1d1f)' : 'var(--sys-node-fill)'}
+                stroke="var(--wire-charge)"
+                strokeWidth="1.2"
+              />
+              <text
+                x="90"
+                y="14.5"
+                textAnchor="middle"
+                className={`sysmap-comm-pill ${activeCommFrameId?.startsWith('can-') ? 'active' : ''}`}
+              >
+                {activeCommFrameId?.startsWith('can-') && activeCommLabel ? activeCommLabel : 'CAN 0x180..183 · 100 ms'}
+              </text>
+            </g>
+          </g>
+        )}
 
         {/* Kontaktor komut etiketi: y=300 bos koridoru uzerinde kendi temiz hapinda */}
         <g transform="translate(556, 288)" opacity={viewMode === 'signal' ? 0.95 : 0.88}>

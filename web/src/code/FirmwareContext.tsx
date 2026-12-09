@@ -4,7 +4,7 @@ import { buildFirmware, lastRun, saveFile } from './firmwareClient'
 import { FirmwareCtx } from './firmwareStore'
 
 export type CodePanelTab = 'code' | 'lesson' | 'console'
-export type RightDrawerMode = 'none' | 'detail' | 'code'
+export type RightDrawerMode = 'none' | 'guided' | 'detail' | 'code'
 
 export interface CodeJump {
   line: number

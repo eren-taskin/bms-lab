@@ -1,15 +1,33 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CodePanel } from './code/CodePanel'
 import { FirmwareProvider } from './code/FirmwareContext'
 import { useFirmware } from './code/firmwareStore'
 import type { NtcPlacement, PackLayout, TelemetryFrame } from './contracts/generated'
+import { GUIDED_STEPS } from './guided/curriculum'
+import { GuidedDrawer } from './guided/GuidedDrawer'
+import {
+  countCompletedSteps,
+  emptyProgress,
+  loadGuidedProgress,
+  markExperimentDone,
+  recordQuizAnswer,
+  saveGuidedProgress,
+  type GuidedProgress,
+} from './guided/progressStore'
 import { GlossaryModal } from './help/GlossaryModal'
 import { InfoTip } from './help/InfoTip'
 import { labSections, statusLabel } from './labs'
 import { LiveRunPage } from './live/LiveRunPage'
 import { BlockDetailPanel } from './map/BlockDetailPanel'
+import {
+  computeSignalSnapshot,
+  DEFAULT_SIGNAL_INPUTS,
+  type SignalInputs,
+  type SignalPathKind,
+} from './map/signalMath'
 import { getBlockById, SYSTEM_BLOCKS } from './map/systemBlocks'
 import { SystemMapPage } from './map/SystemMapPage'
+import type { MapViewMode } from './map/SystemMapSvg'
 import { fetchPackLayout } from './pack/packClient'
 import { PackPanel } from './pack/PackPanel'
 import { RunsPanel } from './runs/RunsPanel'
@@ -38,7 +56,81 @@ function WorkbenchShell() {
   const [runsVersion, setRunsVersion] = useState(0)
   const [view, setView] = useState<MainView>('map')
   const [glossaryOpen, setGlossaryOpen] = useState(false)
+
+  // Harita + Basla rehberi ortak canli durumu
+  const [mapViewMode, setMapViewMode] = useState<MapViewMode>('physical')
+  const [signalPath, setSignalPath] = useState<SignalPathKind>('current')
+  const [signalInputs, setSignalInputs] = useState<SignalInputs>(DEFAULT_SIGNAL_INPUTS)
+  const [selectedCommFrameId, setSelectedCommFrameId] = useState<string>('can-180')
+  const [guidedProgress, setGuidedProgress] = useState<GuidedProgress>(() => loadGuidedProgress())
+
   const prevContactorClosed = useRef<boolean | null>(null)
+  const guidedSnapshot = useMemo(() => computeSignalSnapshot(signalInputs), [signalInputs])
+  const activeGuidedStep = GUIDED_STEPS[guidedProgress.currentStepIndex] ?? GUIDED_STEPS[0]
+  const guidedDoneCount = useMemo(() => countCompletedSteps(guidedProgress), [guidedProgress])
+
+  const updateGuidedProgress = useCallback((updater: (prev: GuidedProgress) => GuidedProgress) => {
+    setGuidedProgress((prev) => {
+      const next = updater(prev)
+      if (next !== prev) saveGuidedProgress(next)
+      return next
+    })
+  }, [])
+
+  // Basla modu acikken "Bunu Dene" kosulu saglanirsa aninda isaretle.
+  const checkAndMarkExperiment = useCallback(
+    (
+      nextInputs: SignalInputs,
+      nextViewMode: MapViewMode,
+      nextPath: SignalPathKind,
+      nextCommId: string,
+      visitedAction = false,
+    ) => {
+      if (fw.rightDrawer !== 'guided') return
+      const step = GUIDED_STEPS[guidedProgress.currentStepIndex]
+      if (!step || guidedProgress.completedExperiments.includes(step.id)) return
+      const snap = computeSignalSnapshot(nextInputs)
+      const ok = step.tryThis.check({
+        snapshot: snap,
+        viewMode: nextViewMode,
+        signalPath: nextPath,
+        selectedCommFrameId: nextCommId,
+        visitedCodeOrAdvanced: visitedAction,
+      })
+      if (ok) {
+        updateGuidedProgress((p) => markExperimentDone(p, step.id))
+        sfx.enabled()
+      }
+    },
+    [fw.rightDrawer, guidedProgress.currentStepIndex, guidedProgress.completedExperiments, updateGuidedProgress],
+  )
+
+  function handleChangeSignalInputs(next: SignalInputs) {
+    setSignalInputs(next)
+    checkAndMarkExperiment(next, mapViewMode, signalPath, selectedCommFrameId)
+  }
+
+  function handleChangeMapViewMode(nextMode: MapViewMode) {
+    setMapViewMode(nextMode)
+    checkAndMarkExperiment(signalInputs, nextMode, signalPath, selectedCommFrameId)
+  }
+
+  function handleSelectCommFrame(nextId: string) {
+    setSelectedCommFrameId(nextId)
+    checkAndMarkExperiment(signalInputs, mapViewMode, signalPath, nextId)
+  }
+
+  function openGuidedMode() {
+    if (fw.rightDrawer === 'guided') {
+      fw.setRightDrawer('none')
+      return
+    }
+    setView('map')
+    fw.setRightDrawer('guided')
+    const step = GUIDED_STEPS[guidedProgress.currentStepIndex] ?? GUIDED_STEPS[0]
+    setMapViewMode(step.suggestedView)
+    if (step.suggestedPath) setSignalPath(step.suggestedPath)
+  }
 
   // Global dugme / blok tiklama sesleri.
   useEffect(() => {
@@ -97,6 +189,7 @@ function WorkbenchShell() {
 
   const selectedBlock = getBlockById(fw.selectedBlockId) ?? SYSTEM_BLOCKS[0]
   const drawerOpen = fw.rightDrawer !== 'none'
+  const guidedFocusBlocks = fw.rightDrawer === 'guided' && view === 'map' ? activeGuidedStep.focusBlocks : undefined
 
   return (
     <div className="app-shell">
@@ -115,10 +208,18 @@ function WorkbenchShell() {
         <nav className="topbar-nav" aria-label="Ana gezinme">
           <button
             type="button"
-            className={`nav-tab nav-tab-primary ${view === 'map' ? 'active' : ''}`}
+            className={`nav-tab nav-tab-primary ${view === 'map' && fw.rightDrawer !== 'guided' ? 'active' : ''}`}
             onClick={() => setView('map')}
           >
-            Sistem Haritası
+            Harita
+          </button>
+          <button
+            type="button"
+            className={`nav-tab ${fw.rightDrawer === 'guided' ? 'active' : ''}`}
+            onClick={openGuidedMode}
+            title="12 adımlı rehberli BMS öğrenme yolunu aç/kapat"
+          >
+            Başla ({guidedDoneCount}/12)
           </button>
 
           <span className="nav-divider" aria-hidden="true" />
@@ -157,17 +258,15 @@ function WorkbenchShell() {
             type="button"
             className={`pack-pill ${fw.rightDrawer === 'detail' ? 'active' : ''}`}
             onClick={() => fw.setRightDrawer(fw.rightDrawer === 'detail' ? 'none' : 'detail')}
-            title="Seçili bloğun açıklamasını sağ çekmecede aç/kapat"
           >
-            Blok Detayı
+            Detay
           </button>
           <button
             type="button"
             className={`pack-pill ${fw.rightDrawer === 'code' ? 'active' : ''}`}
             onClick={() => fw.setRightDrawer(fw.rightDrawer === 'code' ? 'none' : 'code')}
-            title="Firmware C editörü ve dersleri sağ çekmecede aç/kapat"
           >
-            {'</>'} Kod &amp; Ders{fw.dirty.size > 0 ? ' •' : ''}
+            {'</>'} Kod{fw.dirty.size > 0 ? ' •' : ''}
           </button>
         </div>
       </header>
@@ -175,7 +274,20 @@ function WorkbenchShell() {
       {/* Ana calisma alani + tek birlesik acilir-kapanir sag cekmece */}
       <div className={`workspace-body ${drawerOpen ? 'with-right-drawer' : ''}`}>
         <div className="workspace-main">
-          {view === 'map' && <SystemMapPage liveFrame={liveFrame} />}
+          {view === 'map' && (
+            <SystemMapPage
+              liveFrame={liveFrame}
+              viewMode={mapViewMode}
+              onChangeViewMode={handleChangeMapViewMode}
+              signalPath={signalPath}
+              onChangeSignalPath={setSignalPath}
+              inputs={signalInputs}
+              onChangeInputs={handleChangeSignalInputs}
+              selectedCommFrameId={selectedCommFrameId}
+              onSelectCommFrameId={handleSelectCommFrame}
+              highlightedBlockIds={guidedFocusBlocks}
+            />
+          )}
 
           {view === 'live' && (
             <div className="advanced-split">
@@ -293,15 +405,27 @@ function WorkbenchShell() {
         </div>
 
         {/* Dar pencerede arka plan tiklayinca cekmeceyi kapat */}
-        {drawerOpen && (
-          <div className="drawer-scrim" aria-hidden="true" onClick={() => fw.setRightDrawer('none')} />
-        )}
+        {drawerOpen && <div className="drawer-scrim" aria-hidden="true" onClick={() => fw.setRightDrawer('none')} />}
 
-        {/* Tek birlesik sag cekmece: Blok Detayi | Kod & Ders (asla iki panel ust uste binmez) */}
+        {/* Tek birlesik sag cekmece: Basla | Detay | Kod & Ders */}
         {drawerOpen && (
-          <aside className="right-drawer" aria-label={fw.rightDrawer === 'detail' ? 'Blok detayı' : 'Kod ve ders paneli'}>
+          <aside
+            className="right-drawer"
+            aria-label={
+              fw.rightDrawer === 'guided' ? 'Başla rehberli öğrenme' : fw.rightDrawer === 'detail' ? 'Blok detayı' : 'Kod ve ders paneli'
+            }
+          >
             <div className="right-drawer-head">
               <div className="pack-pills" role="tablist" aria-label="Sağ çekmece sekmeleri">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={fw.rightDrawer === 'guided'}
+                  className={`pack-pill ${fw.rightDrawer === 'guided' ? 'active' : ''}`}
+                  onClick={() => fw.setRightDrawer('guided')}
+                >
+                  Başla ({guidedDoneCount}/12)
+                </button>
                 <button
                   type="button"
                   role="tab"
@@ -309,7 +433,7 @@ function WorkbenchShell() {
                   className={`pack-pill ${fw.rightDrawer === 'detail' ? 'active' : ''}`}
                   onClick={() => fw.setRightDrawer('detail')}
                 >
-                  Blok Detayı
+                  Detay
                 </button>
                 <button
                   type="button"
@@ -318,7 +442,7 @@ function WorkbenchShell() {
                   className={`pack-pill ${fw.rightDrawer === 'code' ? 'active' : ''}`}
                   onClick={() => fw.setRightDrawer('code')}
                 >
-                  {'</>'} Kod &amp; Ders{fw.dirty.size > 0 ? ' •' : ''}
+                  {'</>'} Kod{fw.dirty.size > 0 ? ' •' : ''}
                 </button>
               </div>
               <button
@@ -331,7 +455,31 @@ function WorkbenchShell() {
               </button>
             </div>
             <div className="right-drawer-body">
-              {fw.rightDrawer === 'detail' ? <BlockDetailPanel block={selectedBlock} /> : <CodePanel />}
+              {fw.rightDrawer === 'guided' && (
+                <GuidedDrawer
+                  progress={guidedProgress}
+                  onSelectStep={(idx) => updateGuidedProgress((p) => ({ ...p, currentStepIndex: idx }))}
+                  onAnswerQuiz={(qId, optIdx) => updateGuidedProgress((p) => recordQuizAnswer(p, qId, optIdx))}
+                  onResetProgress={() => updateGuidedProgress(() => emptyProgress())}
+                  onNavigateAdvanced={(v) => {
+                    setView(v)
+                    fw.setRightDrawer('none')
+                  }}
+                  onMarkActionDone={() =>
+                    checkAndMarkExperiment(signalInputs, mapViewMode, signalPath, selectedCommFrameId, true)
+                  }
+                  inputs={signalInputs}
+                  snapshot={guidedSnapshot}
+                  onChangeInputs={handleChangeSignalInputs}
+                  onApplyMapFocus={(m, path) => {
+                    setView('map')
+                    handleChangeMapViewMode(m)
+                    if (path) setSignalPath(path)
+                  }}
+                />
+              )}
+              {fw.rightDrawer === 'detail' && <BlockDetailPanel block={selectedBlock} />}
+              {fw.rightDrawer === 'code' && <CodePanel />}
             </div>
           </aside>
         )}
