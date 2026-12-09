@@ -1,8 +1,10 @@
 import { useFirmware } from '../code/firmwareStore'
+import { getLessonsForComponent } from '../education/catalog'
 import { OWNER_META, type BlockProvenance, type SystemBlockInfo } from './systemBlocks'
 
 interface Props {
   block: SystemBlockInfo
+  onOpenEducationLesson?: (lessonId: string) => void
 }
 
 const PROV_META: Record<BlockProvenance, { label: string; cls: string }> = {
@@ -16,10 +18,11 @@ const PROV_META: Record<BlockProvenance, { label: string; cls: string }> = {
  * 6 temel soruyu cevaplar: Bu ne / Ne yapar / Neyi TASARLARIM / Neyi OLCERIM / Neyi KONTROL EDERIM / Hata olursa ne olur?
  * Altinda ilgili C dosyasina ve derse dogrudan baglantilar bulunur.
  */
-export function BlockDetailPanel({ block }: Props) {
+export function BlockDetailPanel({ block, onOpenEducationLesson }: Props) {
   const fw = useFirmware()
   const owner = OWNER_META[block.owner]
   const prov = PROV_META[block.provenance]
+  const eduLessons = getLessonsForComponent(block.id)
 
   return (
     <aside className="detail-panel" aria-label={`Blok detayı: ${block.title}`}>
@@ -96,9 +99,26 @@ export function BlockDetailPanel({ block }: Props) {
               ))}
               {block.lessons.map((l) => (
                 <button key={l.id} type="button" className="pack-pill active-violet" onClick={() => fw.openLesson(l.id)}>
-                  📖 {l.label}
+                  Referans: {l.label}
                 </button>
               ))}
+            </div>
+          )}
+          {onOpenEducationLesson && eduLessons.length > 0 && (
+            <div className="detail-edu-links">
+              <span className="detail-edu-label">Eğitim Modülü Dersleri:</span>
+              <div className="detail-link-group">
+                {eduLessons.slice(0, 5).map((el) => (
+                  <button
+                    key={el.id}
+                    type="button"
+                    className={`pack-pill ${el.ready ? 'active' : ''}`}
+                    onClick={() => onOpenEducationLesson(el.id)}
+                  >
+                    {el.id} · {el.title}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
         </section>

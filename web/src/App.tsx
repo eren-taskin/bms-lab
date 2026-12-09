@@ -3,6 +3,15 @@ import { CodePanel } from './code/CodePanel'
 import { FirmwareProvider } from './code/FirmwareContext'
 import { useFirmware } from './code/firmwareStore'
 import type { NtcPlacement, PackLayout, TelemetryFrame } from './contracts/generated'
+import { getLessonById } from './education/catalog'
+import { EducationLayout } from './education/EducationLayout'
+import {
+  DEFAULT_ACTIVE_LESSON_ID,
+  loadEducationState,
+  saveEducationState,
+  updateLessonVisit,
+} from './education/progressStore'
+import type { EducationStoreState, WorkMode } from './education/types'
 import { GUIDED_STEPS } from './guided/curriculum'
 import { GuidedDrawer } from './guided/GuidedDrawer'
 import {
@@ -43,6 +52,13 @@ interface Health {
   schemaVersion: string
 }
 
+function parseLessonIdFromPath(pathname: string): string | null {
+  const m = pathname.match(/^\/learn\/([^/]+)\/?$/i)
+  if (!m) return null
+  const decoded = decodeURIComponent(m[1])
+  return getLessonById(decoded)?.id ?? null
+}
+
 function WorkbenchShell() {
   const fw = useFirmware()
   const [health, setHealth] = useState<Health | null>(null)
@@ -56,6 +72,66 @@ function WorkbenchShell() {
   const [runsVersion, setRunsVersion] = useState(0)
   const [view, setView] = useState<MainView>('map')
   const [glossaryOpen, setGlossaryOpen] = useState(false)
+
+  // Guided Learning vs Engineering Sandbox modu ve kalici egitim durumu
+  const [workMode, setWorkMode] = useState<WorkMode>(() =>
+    parseLessonIdFromPath(window.location.pathname) ? 'learning' : 'learning',
+  )
+  const [eduState, setEduState] = useState<EducationStoreState>(() => {
+    const loaded = loadEducationState()
+    const fromUrl = parseLessonIdFromPath(window.location.pathname)
+    if (fromUrl) {
+      return { ...loaded, activeLessonId: fromUrl }
+    }
+    return loaded
+  })
+
+  const updateEduState = useCallback((updater: (prev: EducationStoreState) => EducationStoreState) => {
+    setEduState((prev) => {
+      const next = updater(prev)
+      if (next !== prev) saveEducationState(next)
+      return next
+    })
+  }, [])
+
+  const navigateToLesson = useCallback(
+    (lessonId: string) => {
+      const target = getLessonById(lessonId)?.id ?? DEFAULT_ACTIVE_LESSON_ID
+      setWorkMode('learning')
+      updateEduState((prev) =>
+        updateLessonVisit(prev, target, prev.lessons[target]?.lastVisitedStep ?? 'problem'),
+      )
+      const targetUrl = `/learn/${encodeURIComponent(target)}`
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState({ workMode: 'learning', lessonId: target }, '', targetUrl)
+      }
+    },
+    [updateEduState],
+  )
+
+  const switchToSandbox = useCallback((targetView: MainView = 'map') => {
+    setWorkMode('sandbox')
+    setView(targetView)
+    if (window.location.pathname !== '/') {
+      window.history.pushState({ workMode: 'sandbox' }, '', '/')
+    }
+  }, [])
+
+  // Tarayici geri/ileri dugmeleriyle /learn/:lessonId eslemesi
+  useEffect(() => {
+    const onPop = () => {
+      const fromUrl = parseLessonIdFromPath(window.location.pathname)
+      if (fromUrl) {
+        setWorkMode('learning')
+        setEduState((prev) => ({ ...prev, activeLessonId: fromUrl }))
+      } else if (window.location.pathname === '/') {
+        const st = window.history.state as { workMode?: WorkMode } | null
+        if (st?.workMode === 'sandbox') setWorkMode('sandbox')
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   // Harita + Basla rehberi ortak canli durumu
   const [mapViewMode, setMapViewMode] = useState<MapViewMode>('physical')
@@ -196,7 +272,11 @@ function WorkbenchShell() {
       {/* Sade, tek satira sigan Apple tarzi ust cubuk */}
       <header className="topbar">
         <div className="topbar-brand">
-          <button type="button" className="brand-btn" onClick={() => setView('map')}>
+          <button
+            type="button"
+            className="brand-btn"
+            onClick={() => (workMode === 'learning' ? navigateToLesson(eduState.activeLessonId) : setView('map'))}
+          >
             <span className="brand-dot" aria-hidden="true" />
             <span>
               <strong>BMS Lab</strong>
@@ -206,34 +286,66 @@ function WorkbenchShell() {
         </div>
 
         <nav className="topbar-nav" aria-label="Ana gezinme">
-          <button
-            type="button"
-            className={`nav-tab nav-tab-primary ${view === 'map' && fw.rightDrawer !== 'guided' ? 'active' : ''}`}
-            onClick={() => setView('map')}
-          >
-            Harita
-          </button>
-          <button
-            type="button"
-            className={`nav-tab ${fw.rightDrawer === 'guided' ? 'active' : ''}`}
-            onClick={openGuidedMode}
-            title="12 adımlı rehberli BMS öğrenme yolunu aç/kapat"
-          >
-            Başla ({guidedDoneCount}/12)
-          </button>
+          <div className="mode-switch" role="group" aria-label="Çalışma modu">
+            <button
+              type="button"
+              className={`mode-switch-btn ${workMode === 'learning' ? 'active' : ''}`}
+              onClick={() => navigateToLesson(eduState.activeLessonId)}
+              title="Guided Learning: Müfredat, tahmin-deney akışı ve EMB-00.13"
+            >
+              Eğitim Modu
+            </button>
+            <button
+              type="button"
+              className={`mode-switch-btn ${workMode === 'sandbox' ? 'active' : ''}`}
+              onClick={() => switchToSandbox(view)}
+              title="Engineering Sandbox: Serbest simülasyon, SIL, RTOS ve 280 hücre"
+            >
+              Serbest Lab
+            </button>
+          </div>
 
-          <span className="nav-divider" aria-hidden="true" />
-          <span className="nav-group-label">İleri:</span>
-
-          <button type="button" className={`nav-tab ${view === 'live' ? 'active' : ''}`} onClick={() => setView('live')}>
-            Canlı Koşu
-          </button>
-          <button type="button" className={`nav-tab ${view === 'timing' ? 'active' : ''}`} onClick={() => setView('timing')}>
-            RTOS
-          </button>
-          <button type="button" className={`nav-tab ${view === 'pack' ? 'active' : ''}`} onClick={() => setView('pack')}>
-            280 Hücre
-          </button>
+          {workMode === 'sandbox' && (
+            <>
+              <span className="nav-divider" aria-hidden="true" />
+              <button
+                type="button"
+                className={`nav-tab nav-tab-primary ${view === 'map' && fw.rightDrawer !== 'guided' ? 'active' : ''}`}
+                onClick={() => setView('map')}
+              >
+                Harita
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${fw.rightDrawer === 'guided' ? 'active' : ''}`}
+                onClick={openGuidedMode}
+                title="12 adımlı hızlı BMS harita turunu aç/kapat"
+              >
+                Harita Turu ({guidedDoneCount}/12)
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${view === 'live' ? 'active' : ''}`}
+                onClick={() => setView('live')}
+              >
+                Canlı Koşu
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${view === 'timing' ? 'active' : ''}`}
+                onClick={() => setView('timing')}
+              >
+                RTOS
+              </button>
+              <button
+                type="button"
+                className={`nav-tab ${view === 'pack' ? 'active' : ''}`}
+                onClick={() => setView('pack')}
+              >
+                280 Hücre
+              </button>
+            </>
+          )}
         </nav>
 
         <div className="topbar-actions">
@@ -274,7 +386,25 @@ function WorkbenchShell() {
       {/* Ana calisma alani + tek birlesik acilir-kapanir sag cekmece */}
       <div className={`workspace-body ${drawerOpen ? 'with-right-drawer' : ''}`}>
         <div className="workspace-main">
-          {view === 'map' && (
+          {workMode === 'learning' && (
+            <EducationLayout
+              state={eduState}
+              onChangeState={updateEduState}
+              onSelectLessonRoute={navigateToLesson}
+              onSwitchToSandbox={switchToSandbox}
+              liveFrame={liveFrame}
+              mapViewMode={mapViewMode}
+              onChangeMapViewMode={handleChangeMapViewMode}
+              signalPath={signalPath}
+              onChangeSignalPath={setSignalPath}
+              signalInputs={signalInputs}
+              onChangeSignalInputs={handleChangeSignalInputs}
+              selectedCommFrameId={selectedCommFrameId}
+              onSelectCommFrameId={handleSelectCommFrame}
+            />
+          )}
+
+          {workMode === 'sandbox' && view === 'map' && (
             <SystemMapPage
               liveFrame={liveFrame}
               viewMode={mapViewMode}
@@ -289,7 +419,7 @@ function WorkbenchShell() {
             />
           )}
 
-          {view === 'live' && (
+          {workMode === 'sandbox' && view === 'live' && (
             <div className="advanced-split">
               <aside className="advanced-pack-col" aria-label="Fiziksel paket">
                 <PackPanel
@@ -329,7 +459,7 @@ function WorkbenchShell() {
             </div>
           )}
 
-          {view === 'timing' && (
+          {workMode === 'sandbox' && view === 'timing' && (
             <main className="advanced-single-col">
               <div className="advanced-banner">
                 <div>
@@ -347,7 +477,7 @@ function WorkbenchShell() {
             </main>
           )}
 
-          {view === 'pack' && (
+          {workMode === 'sandbox' && view === 'pack' && (
             <main className="advanced-pack-full">
               <div className="advanced-banner">
                 <div>
@@ -478,7 +608,9 @@ function WorkbenchShell() {
                   }}
                 />
               )}
-              {fw.rightDrawer === 'detail' && <BlockDetailPanel block={selectedBlock} />}
+              {fw.rightDrawer === 'detail' && (
+                <BlockDetailPanel block={selectedBlock} onOpenEducationLesson={navigateToLesson} />
+              )}
               {fw.rightDrawer === 'code' && <CodePanel />}
             </div>
           </aside>

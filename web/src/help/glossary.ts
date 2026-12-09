@@ -330,6 +330,42 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     category: 'haberlesme',
     provenance: 'concept',
   },
+  NVIC: {
+    key: 'NVIC',
+    term: 'NVIC',
+    expansion: 'Nested Vectored Interrupt Controller (Cortex-M4 Kesme Denetleyicisi)',
+    short: 'Çevre birimlerinden gelen donanım kesme isteklerini (IRQ) önceliklendiren, bekleten (Pending) ve CPU’ya ileten donanım birimi.',
+    detail: 'Cortex-M4 NVIC’de küçük sayı = yüksek önceliktir (0 en yüksek, 15 en düşük). FreeRTOS görev önceliğinin tam tersidir.',
+    category: 'gomulu',
+    provenance: 'concept',
+  },
+  IRQ: {
+    key: 'IRQ',
+    term: 'IRQ',
+    expansion: 'Interrupt Request (Kesme İsteği)',
+    short: 'Timer, DMA veya EXTI gibi bir çevre biriminin olay gerçekleştiğinde NVIC’e gönderdiği fiziksel sinyal hattı.',
+    detail: 'BMS hedef kodunda ADC+DMA kesme hattı DMA2_Stream0_IRQn (IRQ56) olarak tanımlıdır.',
+    category: 'gomulu',
+    provenance: 'assumption',
+  },
+  BASEPRI: {
+    key: 'BASEPRI',
+    term: 'BASEPRI',
+    expansion: 'Base Priority Mask Register',
+    short: 'Belirtilen öncelik numarası ve daha düşük öncelikli (sayıca büyük/eşit) tüm kesmeleri geçici olarak maskeleyen Cortex-M4 register’ı.',
+    detail: 'FreeRTOS taskENTER_CRITICAL() BASEPRI=5 yazar; bu yüzden BMS’de DMA NVIC önceliği >= 5 olmalıdır (bms_freertos.c:107).',
+    category: 'gomulu',
+    provenance: 'concept',
+  },
+  EXC_RETURN: {
+    key: 'EXC_RETURN',
+    term: 'EXC_RETURN',
+    expansion: 'Exception Return Özel Kodu',
+    short: 'Kesme girişinde donanımın LR register’ına yazdığı özel değer (ör. 0xFFFFFFF9); ISR bitince 8 register’ın Stack’ten otomatik geri yüklenmesini tetikler.',
+    detail: 'Normal fonksiyon dönüşünden farklıdır: xPSR, PC, LR ve R0–R3/R12 donanımsal olarak geri alınır ve CPU Thread Mode’a döner.',
+    category: 'gomulu',
+    provenance: 'concept',
+  },
 }
 
 export const GLOSSARY_LIST: readonly GlossaryEntry[] = Object.values(GLOSSARY)

@@ -11,6 +11,15 @@ STM32F446RE (hedef), elde NUCLEO-F401RE var. Bu depo, kullanicinin (kontrol ve g
 muhendisi) kart ve slave semasi bitmeden firmware'ini yazip deneyebilecegi bir laboratuvar:
 .NET simulasyon cekirdegi, ASP.NET Core sunucu, React+TS arayuz, SignalR, C firmware (SIL).
 
+## Egitim sistemi ana kaynagi
+
+Egitim sisteminin ana kaynagi `docs/egitim/OGRETIM-PLANI.md` dosyasidir. Egitim modulleri,
+mufredat kimlikleri (`EMB-00.xx`, `EMB-xx`, `BAT-xx`, `CTL-xx`), pedagojik akis (once problem,
+tahmin-deney karsilastirmasi, yanilgi kaydi, 5 seviyeli ipucu), ilerleme durumu ve ChatGPT ile
+paralel calisma mekanizmasi bu belgeye gore tasarlanir. Teknik parametre dogrulugunda ise
+asagidaki Degismez Kurallar (ara rapor 30.11.2026 ve Simscape 03.12.2026) ustun kalir;
+celisen degerler belgelendirilip kaynak etiketiyle gosterilir.
+
 ## Degismez kurallar
 
 1. **Kaynak:** Yalniz ara rapor (30.11.2026) ve Simscape paket modeli (03.12.2026). Eski modeller,
